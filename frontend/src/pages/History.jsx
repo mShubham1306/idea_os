@@ -68,17 +68,17 @@ function History() {
     return 'low';
   };
 
-  if (loading) return <Loader text="Loading Idea Registry..." />;
+  if (loading) return <Loader text="Loading your saved ideas..." />;
 
   return (
     <motion.div initial={{ opacity: 0 }} animate={{ opacity: 1 }} transition={{ duration: 0.4 }}>
       <div className="page-header" style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', flexWrap: 'wrap', gap: '1rem' }}>
         <div>
-          <h1>Idea Registry</h1>
-          <p>Select any saved startup idea to hydrate its full relational analysis, audit, comparables, and copilot</p>
+          <h1>Saved Ideas</h1>
+          <p>Click any saved startup idea to open its full report, market charts, similar startups, and AI Advisor</p>
         </div>
         <Link to="/submit" className="btn btn-primary" style={{ padding: '0.55rem 1.1rem', fontSize: '0.84rem' }}>
-          + New Idea
+          + Validate Idea
         </Link>
       </div>
 
@@ -87,13 +87,13 @@ function History() {
         <div className="workspace-surface" style={{ marginBottom: '1.25rem', display: 'flex', flexWrap: 'wrap', gap: '0.85rem', alignItems: 'end' }}>
           <div style={{ flex: '1 1 240px' }}>
             <label htmlFor="registry-search" className="form-label" style={{ fontSize: '0.76rem' }}>
-              Search Ideas
+              Search Saved Ideas
             </label>
             <input
               id="registry-search"
               type="search"
               className="input"
-              placeholder="Filter by title, description, or sector..."
+              placeholder="Search by title, description, or industry..."
               value={searchQuery}
               onChange={(e) => setSearchQuery(e.target.value)}
               style={{ padding: '0.6rem 0.85rem', fontSize: '0.86rem' }}
@@ -102,7 +102,7 @@ function History() {
 
           <div style={{ flex: '0 1 180px' }}>
             <label htmlFor="registry-category" className="form-label" style={{ fontSize: '0.76rem' }}>
-              Sector
+              Industry
             </label>
             <select
               id="registry-category"
@@ -119,7 +119,7 @@ function History() {
 
           <div style={{ flex: '0 1 180px' }}>
             <label htmlFor="registry-sort" className="form-label" style={{ fontSize: '0.76rem' }}>
-              Sort Order
+              Sort By
             </label>
             <select
               id="registry-sort"
@@ -140,24 +140,24 @@ function History() {
         <div className="glass-card empty-state">
           <div className="empty-state-icon" aria-hidden="true">0</div>
           <h3>No Saved Ideas Yet</h3>
-          <p>Submit your first startup idea to create an interactive record in the IdeaScope registry.</p>
+          <p>Submit your first startup idea to start building your IdeaScope portfolio.</p>
           <Link to="/submit" className="btn btn-primary" style={{ marginTop: '1.5rem' }}>
-            Submit an Idea
+            Validate an Idea
           </Link>
         </div>
       ) : (
         <div className="workspace-surface" style={{ padding: '0.75rem', overflowX: 'auto' }}>
           <table className="data-table">
-            <caption className="visually-hidden">Saved startup ideas registry</caption>
+            <caption className="visually-hidden">Saved startup ideas</caption>
             <thead>
               <tr>
-                <th scope="col">ID</th>
+                <th scope="col">#</th>
                 <th scope="col">Idea</th>
-                <th scope="col">Sector</th>
+                <th scope="col">Industry</th>
                 <th scope="col">Score</th>
-                <th scope="col">Sentiment</th>
+                <th scope="col">Tone</th>
                 <th scope="col">Date</th>
-                <th scope="col">Relational Views</th>
+                <th scope="col">Open Report</th>
               </tr>
             </thead>
             <tbody>
@@ -214,7 +214,7 @@ function History() {
                           openRelationalRoute(item.id, '/audit');
                         }}
                       >
-                        Audit
+                        AI Check
                       </button>
                       <button
                         type="button"
@@ -226,7 +226,7 @@ function History() {
                           openRelationalRoute(item.id, '/copilot');
                         }}
                       >
-                        Copilot
+                        AI Advisor
                       </button>
                     </div>
                   </td>

@@ -1,20 +1,24 @@
-﻿"""
+"""
 ML Prediction Service for Startup Success & Historical Benchmark Intelligence
-Loads pre-trained HistGradientBoosting model trained on 66,368 startups.
-Predicts statistical success probability, risk indices, and provides sector distributions.
+Loads pre-trained HistGradientBoosting model trained on 66,368+ startups and
+supports custom dataset storage, inventory inspection, and live retraining.
 """
 import os
 import re
 import csv
+import glob
 import joblib
 import numpy as np
 import pandas as pd
 
 BASE_DIR = os.path.dirname(os.path.abspath(__file__))
 BACKEND_DIR = os.path.abspath(os.path.join(BASE_DIR, '..'))
+ROOT_DIR = os.path.abspath(os.path.join(BACKEND_DIR, '..'))
+DATASET_DIR = os.path.join(ROOT_DIR, 'dataset')
 DATA_DIR = os.path.join(BACKEND_DIR, 'data')
 MODEL_PATH = os.path.join(DATA_DIR, 'startup_ml_model.joblib')
 FEEDBACK_CSV = os.path.join(DATA_DIR, 'user_feedback_data.csv')
+CUSTOM_DATASETS_DIR = os.path.join(DATA_DIR, 'custom_datasets')
 
 
 def clean_text(text):
@@ -23,6 +27,32 @@ def clean_text(text):
     text = text.replace('|', ' ').replace('-', ' ').replace('/', ' ')
     text = re.sub(r'[^a-zA-Z0-9\s]', ' ', text)
     return ' '.join(text.lower().split())
+
+
+def _inspect_csv(path, dataset_type, label=None):
+    try:
+        df = pd.read_csv(path, nrows=5)
+        with open(path, 'r', encoding='utf-8', errors='ignore') as f:
+            row_count = max(0, sum(1 for _ in f) - 1)
+        return {
+            'name': label or os.path.basename(path),
+            'filename': os.path.basename(path),
+            'type': dataset_type,
+            'rows': int(row_count),
+            'columns': list(df.columns),
+            'size_kb': round(os.path.getsize(path) / 1024, 1),
+            'sample_rows': df.head(3).fillna('').to_dict(orient='records'),
+        }
+    except Exception as exc:
+        return {
+            'name': label or os.path.basename(path),
+            'filename': os.path.basename(path),
+            'type': dataset_type,
+            'rows': 0,
+            'columns': [],
+            'size_kb': round(os.path.getsize(path) / 1024, 1) if os.path.exists(path) else 0,
+            'error': str(exc),
+        }
 
 
 class MLPredictionService:
@@ -55,38 +85,110 @@ class MLPredictionService:
         self.global_stats = bundle.get('global_stats', {})
         self.metrics = bundle.get('metrics', {})
 
+    def reload(self):
+        self._load_model()
+
+    def retrain_model(self):
+        """Retrain HistGradientBoosting model using primary + feedback + custom datasets."""
+        from backend.train_ml_model import train_and_save
+        bundle = train_and_save()
+        self.model = bundle.get('model')
+        self.tfidf = bundle.get('tfidf')
+        self.sector_stats = bundle.get('sector_stats', {})
+        self.global_stats = bundle.get('global_stats', {})
+        self.metrics = bundle.get('metrics', {})
+        return {
+            'status': 'retrained',
+            'metrics': self.metrics,
+            'global_stats': self.global_stats,
+        }
+
+    def save_custom_dataset(self, name, csv_text):
+        """Persist a user-uploaded CSV dataset in backend/data/custom_datasets/."""
+        os.makedirs(CUSTOM_DATASETS_DIR, exist_ok=True)
+        safe = re.sub(r'[^a-zA-Z0-9_-]', '_', (name or 'custom_dataset').strip()) or 'custom_dataset'
+        if not safe.lower().endswith('.csv'):
+            safe += '.csv'
+        dest = os.path.join(CUSTOM_DATASETS_DIR, safe)
+        with open(dest, 'w', encoding='utf-8', newline='') as f:
+            f.write(csv_text)
+
+        # Validate parseability with pandas
+        df = pd.read_csv(dest)
+        if len(df) == 0:
+            raise ValueError('Uploaded CSV has 0 data rows.')
+        return {
+            'status': 'saved',
+            'dataset': _inspect_csv(dest, 'custom_training', safe),
+        }
+
+    def get_datasets_inventory(self):
+        """List all stored training, market, seed, feedback, and custom datasets + model info."""
+        datasets = []
+
+        primary_csv = os.path.join(DATASET_DIR, 'big_startup_secsees_dataset.csv')
+        if os.path.exists(primary_csv):
+            datasets.append(_inspect_csv(primary_csv, 'training_cohort', 'Primary Startup Cohort (66k)'))
+
+        seed_csv = os.path.join(DATA_DIR, 'startup_ideas.csv')
+        if os.path.exists(seed_csv):
+            datasets.append(_inspect_csv(seed_csv, 'seed_portfolio', 'Seed Startup Portfolio'))
+
+        if os.path.exists(FEEDBACK_CSV):
+            datasets.append(_inspect_csv(FEEDBACK_CSV, 'user_feedback', 'Incremental Outcome Feedback'))
+
+        if os.path.isdir(CUSTOM_DATASETS_DIR):
+            for p in sorted(glob.glob(os.path.join(CUSTOM_DATASETS_DIR, '*.csv'))):
+                datasets.append(_inspect_csv(p, 'custom_training'))
+
+        market_files = sorted(glob.glob(os.path.join(DATASET_DIR, '*_daily_data.csv')))
+        market_summary = []
+        for mf in market_files:
+            fname = os.path.basename(mf)
+            ticker = fname.replace('_daily_data.csv', '')
+            market_summary.append({
+                'ticker': ticker,
+                'filename': fname,
+                'size_kb': round(os.path.getsize(mf) / 1024, 1),
+            })
+
+        return {
+            'datasets': datasets,
+            'market_feeds': market_summary,
+            'model_info': {
+                'algorithm': 'HistGradientBoostingClassifier',
+                'model_path': 'backend/data/startup_ml_model.joblib',
+                'model_size_kb': round(os.path.getsize(MODEL_PATH) / 1024, 1) if os.path.exists(MODEL_PATH) else 0,
+                'dataset_records': self.global_stats.get('total_startups', 66368),
+                'total_sectors': self.global_stats.get('total_sectors', len(self.sector_stats)),
+                'validation_roc_auc': self.metrics.get('roc_auc', 0.7536),
+                'validation_accuracy': self.metrics.get('accuracy', 68.88),
+                'extra_sources': self.global_stats.get('extra_sources', []),
+            },
+        }
+
     def predict_idea(self, idea_text, category=None, keywords=None):
-        """
-        Evaluate startup idea with trained ML model and dataset benchmarks.
-        """
+        """Evaluate startup idea with trained ML model and dataset benchmarks."""
         if not self.model or not self.tfidf:
-            # Fallback if model not loaded
             return self._fallback_prediction(idea_text, category)
 
-        # Build feature text from idea text, category, and keywords
         kw_str = ' '.join(keywords) if keywords else ''
         cat_str = category or ''
         combined_text = clean_text(f"{cat_str} {kw_str} {idea_text}")
 
-        # Vectorize
         text_vec = self.tfidf.transform([combined_text]).toarray()
-        
-        # Assume initial seed stage round=1
         feature_row = np.hstack([text_vec, np.array([[1.0]])])
 
-        # Predict probabilities
         probas = self.model.predict_proba(feature_row)[0]
-        # probas[1] is probability of success (acquired, ipo, or scaled > $500k)
         success_prob = float(probas[1] * 100.0)
 
-        # Identify closest matching sector from precomputed sector stats
         matched_sector_key = 'general'
         words = combined_text.split()
         for w in words:
             if w in self.sector_stats:
                 matched_sector_key = w
                 break
-        
+
         sector_info = self.sector_stats.get(matched_sector_key) or self.sector_stats.get('software') or {
             'count': 1200,
             'success_rate': 54.0,
@@ -98,7 +200,6 @@ class MLPredictionService:
             'risk_examples': [{'name': 'Past Closed Startup', 'funding_numeric': 50000, 'status': 'closed'}],
         }
 
-        # Calibrate risk index
         if success_prob >= 65:
             risk_index = 'Low Risk (High Traction Potential)'
         elif success_prob >= 45:
@@ -106,7 +207,6 @@ class MLPredictionService:
         else:
             risk_index = 'Elevated Risk (High Execution Hurdle)'
 
-        # Format funding estimate
         median_funding = sector_info['median_funding']
         if success_prob > 60:
             est_funding = median_funding * 1.25
@@ -115,8 +215,6 @@ class MLPredictionService:
         else:
             est_funding = sector_info['p25_funding']
 
-        # Construct histogram distribution bins for PowerBI visualization
-        # Synthesizes historical distribution for this sector
         hist_bins = [
             {'label': '< $50K', 'count': int(sector_info['count'] * 0.28)},
             {'label': '$50K - $250K', 'count': int(sector_info['count'] * 0.24)},
@@ -126,7 +224,6 @@ class MLPredictionService:
             {'label': '> $20M', 'count': int(sector_info['count'] * 0.04)},
         ]
 
-        # Key driving factors
         top_positive_features = []
         cautions = []
         if 'ai' in combined_text or 'ml' in combined_text:
@@ -192,9 +289,7 @@ class MLPredictionService:
         }
 
     def ingest_user_feedback(self, idea_text, category, actual_status):
-        """
-        Record user feedback / newly observed startup outcome for continuous training.
-        """
+        """Record user feedback / newly observed startup outcome for continuous training."""
         os.makedirs(DATA_DIR, exist_ok=True)
         file_exists = os.path.exists(FEEDBACK_CSV)
         with open(FEEDBACK_CSV, 'a', newline='', encoding='utf-8') as f:
@@ -203,4 +298,4 @@ class MLPredictionService:
                 writer.writerow(['idea_text', 'category', 'status', 'timestamp'])
             import datetime
             writer.writerow([idea_text, category or 'general', actual_status, datetime.datetime.utcnow().isoformat()])
-        return {'status': 'saved', 'message': 'Feedback ingested for continuous ML fine-tuning'}
+        return {'status': 'saved', 'message': 'Feedback ingested into user_feedback_data.csv'}

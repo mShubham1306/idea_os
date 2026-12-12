@@ -1,13 +1,14 @@
 import React, { useState, useRef, useEffect } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
 import { chatAboutIdea } from '../services/api';
+import FormattedText from './FormattedText';
 
 export default function IdeaAIChatDrawer({ ideaContext }) {
   const [isOpen, setIsOpen] = useState(false);
   const [messages, setMessages] = useState([
     {
       sender: 'copilot',
-      text: "Hi! I'm IdeaScope Copilot. I've reviewed your 7-dimension scores, ML success prediction, and sector benchmarks. Ask me anything about this startup idea.",
+      text: "Hi! I'm **IdeaScope Advisor**. I've reviewed your 7-point strength scores, success outlook, and industry trends. Ask me anything about this startup idea.",
     },
   ]);
   const [inputValue, setInputValue] = useState('');
@@ -18,7 +19,7 @@ export default function IdeaAIChatDrawer({ ideaContext }) {
     setMessages([
       {
         sender: 'copilot',
-        text: `IdeaScope Copilot ready for "${ideaContext?.idea_text?.slice(0, 60) || 'Active Concept'}" (Score: ${ideaContext?.score ?? '—'}/10, ML: ${ideaContext?.ml_success_probability ?? '—'}%). Ask me anything.`,
+        text: `**IdeaScope Advisor** ready for **"${ideaContext?.idea_text?.slice(0, 60) || 'Active Idea'}"** (Score: **${ideaContext?.score ?? '—'}/10**, Success Outlook: **${ideaContext?.ml_success_probability ?? '—'}%**). Ask me anything.`,
       },
     ]);
   }, [ideaContext?.idea_text, ideaContext?.score]);
@@ -40,12 +41,12 @@ export default function IdeaAIChatDrawer({ ideaContext }) {
 
     try {
       const res = await chatAboutIdea(ideaContext, messages, text);
-      const replyText = res.data?.reply || 'Reviewed your request against active metrics. How would you like to proceed?';
+      const replyText = res.data?.reply || 'Reviewed your question against your idea details.';
       setMessages((prev) => [...prev, { sender: 'copilot', text: replyText }]);
     } catch {
       setMessages((prev) => [
         ...prev,
-        { sender: 'copilot', text: 'Could not reach the backend Copilot endpoint. Ensure Flask is running.' },
+        { sender: 'copilot', text: 'Unable to reach the advisor service right now. Please try again in a moment.' },
       ]);
     } finally {
       setLoading(false);
@@ -53,7 +54,7 @@ export default function IdeaAIChatDrawer({ ideaContext }) {
   };
 
   const quickPrompts = [
-    'How to raise ML success rate?',
+    'How can I improve my success outlook?',
     'Top 3 execution risks?',
     'Draft an investor pitch',
   ];
@@ -127,10 +128,10 @@ export default function IdeaAIChatDrawer({ ideaContext }) {
             >
               <div>
                 <div style={{ fontSize: '0.95rem', fontWeight: 700, color: '#f8fafc' }}>
-                  IdeaScope Copilot
+                  IdeaScope Advisor
                 </div>
                 <div style={{ fontSize: '0.72rem', color: '#06b6d4' }}>
-                  Gemini 3.6 Flash Active
+                  Startup Data + AI Advisor Active
                 </div>
               </div>
               <button
@@ -154,8 +155,7 @@ export default function IdeaAIChatDrawer({ ideaContext }) {
                 background: 'rgba(15, 23, 42, 0.5)',
                 display: 'flex',
                 gap: '0.4rem',
-                overflowX: 'auto',
-                whiteSpace: 'nowrap',
+                flexWrap: 'wrap',
                 borderBottom: '1px solid rgba(255, 255, 255, 0.04)',
               }}
             >
@@ -165,7 +165,7 @@ export default function IdeaAIChatDrawer({ ideaContext }) {
                   type="button"
                   onClick={() => handleSend(qp)}
                   style={{
-                    padding: '0.35rem 0.65rem',
+                    padding: '0.32rem 0.65rem',
                     borderRadius: '9999px',
                     background: 'rgba(255, 255, 255, 0.05)',
                     border: '1px solid rgba(6, 182, 212, 0.25)',
@@ -201,15 +201,14 @@ export default function IdeaAIChatDrawer({ ideaContext }) {
                     fontSize: '0.85rem',
                     lineHeight: 1.5,
                     border: m.sender === 'copilot' ? '1px solid rgba(255, 255, 255, 0.08)' : 'none',
-                    whiteSpace: 'pre-line',
                   }}
                 >
-                  {m.text}
+                  {m.sender === 'copilot' ? <FormattedText text={m.text} /> : m.text}
                 </div>
               ))}
               {loading && (
                 <div role="status" style={{ alignSelf: 'flex-start', padding: '0.6rem 0.9rem', borderRadius: '12px', background: 'rgba(30, 41, 59, 0.9)', color: '#06b6d4', fontSize: '0.82rem' }}>
-                  Thinking with Gemini...
+                  Reviewing data and writing reply...
                 </div>
               )}
               <div ref={messagesEndRef} />
@@ -234,7 +233,7 @@ export default function IdeaAIChatDrawer({ ideaContext }) {
               <input
                 id="drawer-copilot-input"
                 type="text"
-                placeholder="Ask Gemini about your idea..."
+                placeholder="Ask about your idea..."
                 value={inputValue}
                 onChange={(e) => setInputValue(e.target.value)}
                 onKeyDown={(e) => {

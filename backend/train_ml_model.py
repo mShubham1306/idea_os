@@ -1,11 +1,13 @@
-﻿"""
+"""
 Train ML Model for Startup Success Prediction
-Uses dataset/big_startup_secsees_dataset.csv (66,368 real startups)
-Trains a calibrated classifier to predict startup outcome probability and extracts sector benchmarks.
+Uses dataset/big_startup_secsees_dataset.csv (66,368 real startups) plus any
+stored user feedback (user_feedback_data.csv) and custom uploaded CSV datasets
+(backend/data/custom_datasets/*.csv).
+Trains a calibrated HistGradientBoostingClassifier and extracts sector benchmarks.
 """
 import os
 import re
-import json
+import glob
 import joblib
 import pandas as pd
 import numpy as np
@@ -18,6 +20,8 @@ BASE_DIR = os.path.dirname(os.path.abspath(__file__))
 DATASET_PATH = os.path.join(BASE_DIR, '..', 'dataset', 'big_startup_secsees_dataset.csv')
 OUTPUT_DIR = os.path.join(BASE_DIR, 'data')
 MODEL_PATH = os.path.join(OUTPUT_DIR, 'startup_ml_model.joblib')
+FEEDBACK_CSV = os.path.join(OUTPUT_DIR, 'user_feedback_data.csv')
+CUSTOM_DATASETS_DIR = os.path.join(OUTPUT_DIR, 'custom_datasets')
 
 
 def clean_text(text):
@@ -28,13 +32,71 @@ def clean_text(text):
     return ' '.join(text.lower().split())
 
 
+def _normalize_dataframe(df, source_name='custom'):
+    """Normalize flexible CSV schemas into standard training columns."""
+    cols = {c.lower().strip(): c for c in df.columns}
+
+    def pick(*candidates):
+        for cand in candidates:
+            if cand in cols:
+                return df[cols[cand]]
+        return None
+
+    name_col = pick('name', 'title', 'idea', 'idea_text', 'startup_name', 'company')
+    cat_col = pick('category_list', 'category', 'sector', 'industry', 'tags')
+    fund_col = pick('funding_total_usd', 'funding', 'funding_usd', 'valuation')
+    rounds_col = pick('funding_rounds', 'rounds')
+    status_col = pick('status', 'outcome', 'label', 'result')
+
+    out = pd.DataFrame()
+    out['name'] = name_col.fillna('Unnamed Startup').astype(str) if name_col is not None else 'Unnamed Startup'
+    if cat_col is not None and name_col is not None:
+        out['category_list'] = (cat_col.fillna('').astype(str) + ' ' + name_col.fillna('').astype(str)).str.strip()
+    elif cat_col is not None:
+        out['category_list'] = cat_col.fillna('general').astype(str)
+    else:
+        out['category_list'] = out['name']
+
+    out['funding_total_usd'] = fund_col if fund_col is not None else 0
+    out['funding_rounds'] = rounds_col if rounds_col is not None else 1
+    out['status'] = status_col.fillna('operating').astype(str) if status_col is not None else 'operating'
+    out['source'] = source_name
+    return out
+
+
 def train_and_save():
-    print(f'Loading dataset from: {DATASET_PATH}')
+    print(f'Loading primary dataset from: {DATASET_PATH}')
     if not os.path.exists(DATASET_PATH):
         raise FileNotFoundError(f'Dataset not found at {DATASET_PATH}')
 
-    df = pd.read_csv(DATASET_PATH)
-    print(f'Total rows loaded: {len(df)}')
+    frames = []
+    primary_df = pd.read_csv(DATASET_PATH)
+    primary_df['source'] = 'big_startup_secsees_dataset.csv'
+    frames.append(primary_df[['name', 'category_list', 'funding_total_usd', 'funding_rounds', 'status', 'source']])
+
+    extra_sources = []
+    if os.path.exists(FEEDBACK_CSV):
+        try:
+            fb_df = pd.read_csv(FEEDBACK_CSV)
+            if len(fb_df) > 0:
+                frames.append(_normalize_dataframe(fb_df, 'user_feedback_data.csv'))
+                extra_sources.append(f'user_feedback_data.csv ({len(fb_df)})')
+        except Exception as e:
+            print(f'[train_ml_model] Skipping feedback CSV: {e}')
+
+    if os.path.isdir(CUSTOM_DATASETS_DIR):
+        for csv_path in sorted(glob.glob(os.path.join(CUSTOM_DATASETS_DIR, '*.csv'))):
+            try:
+                cdf = pd.read_csv(csv_path)
+                if len(cdf) > 0:
+                    fname = os.path.basename(csv_path)
+                    frames.append(_normalize_dataframe(cdf, fname))
+                    extra_sources.append(f'{fname} ({len(cdf)})')
+            except Exception as e:
+                print(f'[train_ml_model] Skipping custom dataset {csv_path}: {e}')
+
+    df = pd.concat(frames, ignore_index=True)
+    print(f'Total combined rows loaded: {len(df)}')
 
     df['category_clean'] = df['category_list'].apply(clean_text)
     df['name_clean'] = df['name'].fillna('').astype(str)
@@ -43,7 +105,7 @@ def train_and_save():
     df['status_clean'] = df['status'].fillna('operating').astype(str).str.lower()
 
     df['target'] = np.where(
-        df['status_clean'].isin(['acquired', 'ipo']) |
+        df['status_clean'].isin(['acquired', 'ipo', 'success', '1', 'true', 'funded']) |
         ((df['status_clean'] == 'operating') & (df['funding_numeric'] >= 500000)),
         1,
         0
@@ -52,7 +114,7 @@ def train_and_save():
     print('Computing sector benchmarks & comparables...')
     sector_stats = {}
     df['primary_cat'] = df['category_clean'].apply(lambda x: x.split()[0] if x else 'general')
-    
+
     grouped = df.groupby('primary_cat')
     for cat, group in grouped:
         if len(group) >= 15:
@@ -61,10 +123,10 @@ def train_and_save():
             p25_fund = float(funded.quantile(0.25)) if len(funded) > 0 else 50000.0
             p75_fund = float(funded.quantile(0.75)) if len(funded) > 0 else 2000000.0
             p90_fund = float(funded.quantile(0.90)) if len(funded) > 0 else 10000000.0
-            
+
             success_examples = group[group['target'] == 1][['name', 'funding_numeric', 'status']].head(3).to_dict(orient='records')
             risk_examples = group[group['status_clean'] == 'closed'][['name', 'funding_numeric', 'status']].head(2).to_dict(orient='records')
-            
+
             sector_stats[cat] = {
                 'count': int(len(group)),
                 'success_rate': round(float(group['target'].mean() * 100), 1),
@@ -78,19 +140,20 @@ def train_and_save():
 
     all_funded = df[df['funding_numeric'] > 0]['funding_numeric']
     global_stats = {
-        'total_startups': len(df),
+        'total_startups': int(len(df)),
         'global_success_rate': round(float(df['target'].mean() * 100), 1),
-        'global_median_funding': float(all_funded.median()),
-        'global_p25_funding': float(all_funded.quantile(0.25)),
-        'global_p75_funding': float(all_funded.quantile(0.75)),
-        'global_p90_funding': float(all_funded.quantile(0.90)),
-        'total_sectors': len(sector_stats),
+        'global_median_funding': float(all_funded.median()) if len(all_funded) > 0 else 250000.0,
+        'global_p25_funding': float(all_funded.quantile(0.25)) if len(all_funded) > 0 else 50000.0,
+        'global_p75_funding': float(all_funded.quantile(0.75)) if len(all_funded) > 0 else 2000000.0,
+        'global_p90_funding': float(all_funded.quantile(0.90)) if len(all_funded) > 0 else 10000000.0,
+        'total_sectors': int(len(sector_stats)),
+        'extra_sources': extra_sources,
     }
 
     print('Fitting TF-IDF Vectorizer...')
     tfidf = TfidfVectorizer(max_features=500, ngram_range=(1, 2), stop_words='english')
     X_text = tfidf.fit_transform(df['category_clean']).toarray()
-    
+
     X_features = np.hstack([
         X_text,
         df[['rounds_numeric']].values
@@ -120,7 +183,7 @@ def train_and_save():
     model_bundle = {
         'model': clf,
         'tfidf': tfidf,
-        'feature_count': X_features.shape[1],
+        'feature_count': int(X_features.shape[1]),
         'sector_stats': sector_stats,
         'global_stats': global_stats,
         'metrics': {
@@ -134,6 +197,8 @@ def train_and_save():
     os.makedirs(OUTPUT_DIR, exist_ok=True)
     joblib.dump(model_bundle, MODEL_PATH, compress=3)
     print(f'Model saved to: {MODEL_PATH} ({os.path.getsize(MODEL_PATH) / 1024:.1f} KB)')
+    return model_bundle
+
 
 if __name__ == '__main__':
     train_and_save()

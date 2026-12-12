@@ -1,4 +1,4 @@
-﻿import React from 'react';
+import React from 'react';
 import { BrowserRouter, Routes, Route } from 'react-router-dom';
 
 import Landing from './pages/Landing';
@@ -11,6 +11,7 @@ import ComparablesPage from './pages/ComparablesPage';
 import CopilotPage from './pages/CopilotPage';
 import History from './pages/History';
 import Insights from './pages/Insights';
+import DatasetsPage from './pages/DatasetsPage';
 import SettingsPage from './pages/SettingsPage';
 
 import DashboardLayout from './layouts/DashboardLayout';
@@ -36,6 +37,7 @@ function App() {
             <Route path="/copilot" element={<CopilotPage />} />
             <Route path="/history" element={<History />} />
             <Route path="/insights" element={<Insights />} />
+            <Route path="/datasets" element={<DatasetsPage />} />
             <Route path="/settings" element={<SettingsPage />} />
           </Route>
         </Routes>

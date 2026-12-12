@@ -35,44 +35,45 @@ def _find_related_ideas(keywords, limit=3, exclude_idea_id=None):
     return matches
 
 
-def analyze_idea(idea_text=None, category=None, audio_bytes=None, audio_filename=None):
-    # optionally transcribe audio input
+def analyze_idea(idea_text=None, category=None, audio_bytes=None, audio_filename=None, llm_override=None):
     if not idea_text and audio_bytes:
         idea_text = language.transcribe_audio(audio_bytes, filename=audio_filename)
 
     if not idea_text:
         return {'error': 'No idea provided'}
 
-    # extract keywords and ranking
     keywords = extract_keywords(idea_text)
     ranked = rank_keywords(keywords)
-
-    # AI expansion & structured analysis
-    expanded = ai_svc.generate_expansion(idea_text)
-    detailed = ai_svc.generate_detailed_analysis(idea_text)
 
     score_data = score_idea(idea_text, keywords, category=category)
     score = score_data['score']
     sentiment = language.analyze_sentiment(idea_text)
     related = _find_related_ideas(keywords)
 
-    # Machine Learning Prediction (Trained on 66,368 startups)
+    # Machine Learning Prediction (Trained on primary 66k + feedback + custom datasets)
     ml_prediction = ml_svc.predict_idea(idea_text, category=category, keywords=keywords)
 
-    # Gemini Post-Evaluation Audit & Accuracy Verification
-    gemini_audit = ai_svc.audit_and_verify_analysis(
-        idea_text, ml_prediction, score_data, detailed
-    )
+    # LLM Expansion & Structured Analysis grounded in ML dataset outputs
+    expanded = ai_svc.generate_expansion(idea_text, ml_context=ml_prediction, req_override=llm_override)
+    detailed = ai_svc.generate_detailed_analysis(idea_text, ml_context=ml_prediction, req_override=llm_override)
+    llm_meta = detailed.pop('_llm_meta', None)
 
-    # Generate executive summary
+    # LLM Post-Evaluation Audit & Accuracy Verification
+    gemini_audit = ai_svc.audit_and_verify_analysis(
+        idea_text, ml_prediction, score_data, detailed, req_override=llm_override
+    )
+    audit_meta = gemini_audit.pop('_llm_meta', None)
+    if not llm_meta:
+        llm_meta = audit_meta
+
     summary = ai_svc.generate_summary(
         idea_text, score,
         score_data.get('idea_quality', 'Basic'),
         score_data.get('detected_sector', category or 'General'),
         detailed,
+        req_override=llm_override,
     )
 
-    # Persist idea and report
     try:
         idea = Idea(description=idea_text, category=category, title=idea_text[:100])
         db.session.add(idea)
@@ -92,14 +93,12 @@ def analyze_idea(idea_text=None, category=None, audio_bytes=None, audio_filename
         db.session.rollback()
         return {'error': 'database error', 'details': str(exc)}
 
-    # Invalidate cached analytics
     try:
         from backend.services.analytics_service import generate_dashboard_stats
         generate_dashboard_stats.cache_clear()
     except Exception:
         pass
 
-    # Get sector context
     sector_detail = {}
     try:
         from backend.services.market_intelligence_service import get_sector_detail
@@ -128,17 +127,18 @@ def analyze_idea(idea_text=None, category=None, audio_bytes=None, audio_filename
         'execution_plan': expanded,
         'ml_prediction': ml_prediction,
         'gemini_audit': gemini_audit,
+        'llm_meta': llm_meta or ai_svc.get_public_config(llm_override),
     }
 
 
-def chat_with_copilot(data):
-    """Handle conversational queries about a specific idea."""
+def chat_with_copilot(data, llm_override=None):
+    """Handle conversational queries grounded in active idea + dataset ML metrics."""
     idea_context = data.get('context') or {}
     message_history = data.get('history') or []
     user_message = data.get('message') or ''
     if not user_message:
         return {'error': 'Message cannot be empty'}
-    return ai_svc.chat_about_idea(idea_context, message_history, user_message)
+    return ai_svc.chat_about_idea(idea_context, message_history, user_message, req_override=llm_override)
 
 
 def record_idea_feedback(data):
@@ -172,7 +172,6 @@ def get_idea_report(report_id):
     """Hydrate a saved Idea + Report into the full relational analysis payload."""
     report = Report.query.get(report_id)
     if not report:
-        # Also allow lookup by idea_id as fallback
         report = Report.query.filter_by(idea_id=report_id).order_by(Report.created_at.desc()).first()
     if not report:
         return None

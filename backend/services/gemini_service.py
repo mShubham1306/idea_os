@@ -1,175 +1,333 @@
 import os
 import json
-import re
+import time
+import urllib.request
+import urllib.error
 from dotenv import load_dotenv
 
 # Ensure .env is loaded from backend directory
 _backend_dir = os.path.abspath(os.path.join(os.path.dirname(__file__), '..'))
 load_dotenv(os.path.join(_backend_dir, '.env'))
 
+RUNTIME_CONFIG_PATH = os.path.join(_backend_dir, 'data', 'runtime_llm_config.json')
+
 try:
     import google.generativeai as genai
 except ImportError:
     genai = None
 
-DEFAULT_GEMINI_MODEL = os.environ.get('GEMINI_MODEL', 'gemini-3.6-flash')
+DEFAULT_GEMINI_MODEL = os.environ.get('GEMINI_MODEL', 'gemini-3.5-flash-lite')
+DEFAULT_OPENAI_MODEL = os.environ.get('OPENAI_MODEL', 'gpt-4o-mini')
+
+
+def _mask_key(key):
+    if not key or len(key) < 8:
+        return '****' if key else ''
+    return f"{key[:4]}••••{key[-4:]}"
+
 
 class GeminiService:
     def __init__(self, api_key=None, model_name=None):
-        self.api_key = api_key or os.environ.get('GEMINI_API_KEY') or os.environ.get('OPENAI_API_KEY', '')
-        self.model_name = model_name or DEFAULT_GEMINI_MODEL
-        self.client_configured = False
-        if self.api_key and genai:
-            genai.configure(api_key=self.api_key)
-            self.client_configured = True
+        self.env_gemini_key = os.environ.get('GEMINI_API_KEY', '')
+        self.env_openai_key = os.environ.get('OPENAI_API_KEY', '')
+        self.default_model = model_name or DEFAULT_GEMINI_MODEL
+        self.override_key = api_key
+        self._runtime_cfg = self._load_runtime_config()
 
-    def generate_expansion(self, idea_text, prompt=None):
-        """Expand a business idea using Gemini. Falls back to a heuristic if no key."""
-        if not self.client_configured:
-            return self._fallback_expansion(idea_text)
-        try:
-            model = genai.GenerativeModel(
-                self.model_name,
-                system_instruction=(
-                    "You are an expert startup advisor. Analyze the business idea and provide: "
-                    "1) A brief market analysis, 2) Key strengths, 3) Potential risks, "
-                    "4) Recommended next steps. Be concise and data-driven. "
-                    "If the idea is vague, still provide useful analysis by inferring "
-                    "the most likely intent and suggesting how to develop it further."
-                )
-            )
-            response = model.generate_content(f"Analyze this startup idea: {idea_text}")
-            return response.text.strip()
-        except Exception as e:
-            return self._fallback_expansion(idea_text)
-
-    def generate_detailed_analysis(self, idea_text):
-        """Return structured JSON analysis for the idea using Gemini."""
-        if not self.client_configured:
-            return self._fallback_detailed(idea_text)
-        try:
-            model = genai.GenerativeModel(
-                self.model_name,
-                system_instruction=(
-                    "You are an expert startup evaluator. Return ONLY valid JSON with these keys: "
-                    "innovation (0-100 integer), market_demand (0-100 integer), scalability (0-100 integer), "
-                    "risk_level (Low/Medium/High string), competitive_advantage (string), "
-                    "target_audience (string), monetization (string), "
-                    "strengths (array of strings), weaknesses (array of strings), "
-                    "recommendations (array of strings), "
-                    "summary (a 2-3 sentence executive summary of the idea's potential), "
-                    "refined_idea (if the idea is vague, suggest a clearer, more detailed version; otherwise repeat the original), "
-                    "idea_clarity (Low/Medium/High — how clear and well-defined the idea is). "
-                    "No markdown, no explanation — just the JSON object. "
-                    "Even if the idea is vague or short, provide your best analysis."
-                ),
-                generation_config={"response_mime_type": "application/json"}
-            )
-            response = model.generate_content(f"Evaluate: {idea_text}")
-            raw = response.text.strip()
-            if raw.startswith("```"):
-                raw = raw.split("\n", 1)[-1].rsplit("```", 1)[0]
-            return json.loads(raw)
-        except Exception:
-            return self._fallback_detailed(idea_text)
-
-    def generate_summary(self, idea_text, score, idea_quality, detected_sector, detailed):
-        """Generate an executive summary combining all analysis data."""
-        if self.client_configured:
+    def _load_runtime_config(self):
+        if os.path.exists(RUNTIME_CONFIG_PATH):
             try:
-                model = genai.GenerativeModel(
-                    self.model_name,
-                    system_instruction=(
-                        "Write a 2-3 sentence executive summary of this startup idea analysis. "
-                        "Be professional and constructive. Mention the overall score, sector, and key insight."
-                    )
-                )
-                prompt_text = (
-                    f"Idea: {idea_text}\nScore: {score}/10\n"
-                    f"Sector: {detected_sector}\nQuality: {idea_quality}"
-                )
-                response = model.generate_content(prompt_text)
-                return response.text.strip()
+                with open(RUNTIME_CONFIG_PATH, 'r', encoding='utf-8') as f:
+                    return json.load(f) or {}
+            except Exception:
+                return {}
+        return {}
+
+    def save_runtime_config(self, provider='gemini', api_key='', model='', base_url='', clear=False):
+        os.makedirs(os.path.dirname(RUNTIME_CONFIG_PATH), exist_ok=True)
+        if clear:
+            if os.path.exists(RUNTIME_CONFIG_PATH):
+                os.remove(RUNTIME_CONFIG_PATH)
+            self._runtime_cfg = {}
+            return self.get_public_config()
+
+        existing = self._load_runtime_config()
+        new_cfg = {
+            'provider': (provider or existing.get('provider') or 'gemini').lower(),
+            'api_key': api_key.strip() if api_key and api_key.strip() else existing.get('api_key', ''),
+            'model': (model or existing.get('model') or '').strip(),
+            'base_url': (base_url or existing.get('base_url') or '').strip(),
+        }
+        if not new_cfg['model']:
+            new_cfg['model'] = DEFAULT_OPENAI_MODEL if new_cfg['provider'] == 'openai' else DEFAULT_GEMINI_MODEL
+
+        with open(RUNTIME_CONFIG_PATH, 'w', encoding='utf-8') as f:
+            json.dump(new_cfg, f, indent=2)
+        self._runtime_cfg = new_cfg
+        return self.get_public_config()
+
+    def resolve_credentials(self, req_override=None):
+        """Resolve effective (provider, api_key, model, base_url, source)."""
+        ov = req_override or {}
+        if ov.get('api_key'):
+            provider = (ov.get('provider') or ('openai' if ov['api_key'].startswith('sk-') else 'gemini')).lower()
+            model = ov.get('model') or (DEFAULT_OPENAI_MODEL if provider == 'openai' else DEFAULT_GEMINI_MODEL)
+            return provider, ov['api_key'].strip(), model.strip(), (ov.get('base_url') or '').strip(), 'request'
+
+        rt = self._load_runtime_config()
+        if rt.get('api_key'):
+            provider = (rt.get('provider') or ('openai' if rt['api_key'].startswith('sk-') else 'gemini')).lower()
+            model = ov.get('model') or rt.get('model') or (DEFAULT_OPENAI_MODEL if provider == 'openai' else DEFAULT_GEMINI_MODEL)
+            return provider, rt['api_key'].strip(), model.strip(), rt.get('base_url', '').strip(), 'custom'
+
+        if self.override_key:
+            return 'gemini', self.override_key.strip(), self.default_model, '', 'init'
+
+        if self.env_gemini_key:
+            return 'gemini', self.env_gemini_key.strip(), self.default_model, '', 'env'
+
+        if self.env_openai_key:
+            provider = 'openai' if self.env_openai_key.startswith('sk-') else 'gemini'
+            model = DEFAULT_OPENAI_MODEL if provider == 'openai' else self.default_model
+            return provider, self.env_openai_key.strip(), model, '', 'env'
+
+        return 'gemini', '', self.default_model, '', 'none'
+
+    def get_public_config(self, req_override=None):
+        provider, api_key, model, base_url, source = self.resolve_credentials(req_override)
+        return {
+            'configured': bool(api_key),
+            'provider': provider,
+            'model': model,
+            'base_url': base_url,
+            'source': source,
+            'masked_key': _mask_key(api_key),
+        }
+
+    def _call_llm(self, system_instruction, user_prompt, json_mode=False, req_override=None):
+        """Execute LLM request via Google Gemini or OpenAI-compatible REST endpoint."""
+        provider, api_key, model, base_url, source = self.resolve_credentials(req_override)
+        if not api_key:
+            return None, {'mode': 'dataset_ml_fallback', 'provider': provider, 'model': model, 'source': source, 'error': 'No API key configured'}
+
+        if provider in ('openai', 'openai_compatible'):
+            endpoint = (base_url.rstrip('/') if base_url else 'https://api.openai.com/v1') + '/chat/completions'
+            payload = {
+                'model': model or DEFAULT_OPENAI_MODEL,
+                'messages': [
+                    {'role': 'system', 'content': system_instruction},
+                    {'role': 'user', 'content': user_prompt},
+                ],
+                'temperature': 0.4,
+            }
+            if json_mode:
+                payload['response_format'] = {'type': 'json_object'}
+            req = urllib.request.Request(
+                endpoint,
+                data=json.dumps(payload).encode('utf-8'),
+                headers={
+                    'Content-Type': 'application/json',
+                    'Authorization': f'Bearer {api_key}',
+                },
+                method='POST',
+            )
+            try:
+                with urllib.request.urlopen(req, timeout=30) as resp:
+                    body = json.loads(resp.read().decode('utf-8'))
+                    text = body['choices'][0]['message']['content'].strip()
+                    return text, {'mode': 'live_llm', 'provider': provider, 'model': model, 'source': source}
+            except Exception as e:
+                return None, {'mode': 'dataset_ml_fallback', 'provider': provider, 'model': model, 'source': source, 'error': str(e)}
+
+        # Google Gemini provider
+        if not genai:
+            return None, {'mode': 'dataset_ml_fallback', 'provider': 'gemini', 'model': model, 'source': source, 'error': 'google-generativeai not installed'}
+
+        try:
+            genai.configure(api_key=api_key)
+            gen_cfg = {'response_mime_type': 'application/json'} if json_mode else None
+            gm = genai.GenerativeModel(model, system_instruction=system_instruction, generation_config=gen_cfg)
+            response = gm.generate_content(user_prompt)
+            return response.text.strip(), {'mode': 'live_llm', 'provider': 'gemini', 'model': model, 'source': source}
+        except Exception as e:
+            return None, {'mode': 'dataset_ml_fallback', 'provider': 'gemini', 'model': model, 'source': source, 'error': str(e)}
+
+    def test_connection(self, req_override=None):
+        start = time.time()
+        text, meta = self._call_llm(
+            'You are a connectivity probe. Reply with one short sentence confirming readiness.',
+            'Confirm IdeaScope LLM connection is active.',
+            json_mode=False,
+            req_override=req_override,
+        )
+        latency_ms = int((time.time() - start) * 1000)
+        return {
+            'ok': bool(text),
+            'provider': meta.get('provider'),
+            'model': meta.get('model'),
+            'source': meta.get('source'),
+            'latency_ms': latency_ms,
+            'reply_preview': text[:160] if text else '',
+            'error': meta.get('error', ''),
+        }
+
+    def generate_expansion(self, idea_text, prompt=None, ml_context=None, req_override=None):
+        """Expand a business idea using configured LLM grounded in dataset benchmarks."""
+        ml_snippet = ''
+        if ml_context:
+            ml_snippet = (
+                f"\nTrained ML Cohort Context ({ml_context.get('model_info', {}).get('dataset_records', 66368)} startups): "
+                f"Matched Sector={ml_context.get('matched_sector')}, "
+                f"ML Success Probability={ml_context.get('ml_success_probability')}%, "
+                f"Sector Success Rate={ml_context.get('sector_success_rate')}%, "
+                f"Median Sector Funding=${ml_context.get('sector_quartiles', {}).get('median', 350000)}."
+            )
+        text, _ = self._call_llm(
+            (
+                "You are an expert startup advisor. Analyze the business idea grounded in the provided ML dataset benchmarks and provide: "
+                "1) Market analysis, 2) Key strengths, 3) Potential risks, 4) Actionable execution roadmap. Be concise and data-driven."
+            ),
+            f"Analyze this startup idea: {idea_text}{ml_snippet}",
+            json_mode=False,
+            req_override=req_override,
+        )
+        return text if text else self._fallback_expansion(idea_text)
+
+    def generate_detailed_analysis(self, idea_text, ml_context=None, req_override=None):
+        """Return structured JSON analysis for the idea using configured LLM."""
+        ml_snippet = ''
+        if ml_context:
+            ml_snippet = (
+                f"\nDataset ML Benchmarks: Sector={ml_context.get('matched_sector')}, "
+                f"ML Success Prob={ml_context.get('ml_success_probability')}%, "
+                f"Sample Size={ml_context.get('sector_sample_size')}."
+            )
+        raw, meta = self._call_llm(
+            (
+                "You are an expert startup evaluator. Return ONLY valid JSON with these keys: "
+                "innovation (0-100 integer), market_demand (0-100 integer), scalability (0-100 integer), "
+                "risk_level (Low/Medium/High string), competitive_advantage (string), "
+                "target_audience (string), monetization (string), "
+                "strengths (array of strings), weaknesses (array of strings), "
+                "recommendations (array of strings), "
+                "summary (a 2-3 sentence executive summary of the idea's potential), "
+                "refined_idea (if the idea is vague, suggest a clearer version; otherwise repeat original), "
+                "idea_clarity (Low/Medium/High). No markdown — just JSON."
+            ),
+            f"Evaluate: {idea_text}{ml_snippet}",
+            json_mode=True,
+            req_override=req_override,
+        )
+        if raw:
+            try:
+                if raw.startswith("```"):
+                    raw = raw.split("\n", 1)[-1].rsplit("```", 1)[0]
+                parsed = json.loads(raw)
+                parsed['_llm_meta'] = meta
+                return parsed
             except Exception:
                 pass
-        return self._fallback_summary(idea_text, score, idea_quality, detected_sector, detailed)
+        fallback = self._fallback_detailed(idea_text)
+        fallback['_llm_meta'] = meta
+        return fallback
 
-    def audit_and_verify_analysis(self, idea_text, ml_prediction, score_data, detailed):
-        """Cross-verify ML statistical predictions with qualitative feasibility using Gemini."""
-        if not self.client_configured:
-            return self._fallback_audit(idea_text, ml_prediction, score_data)
-        try:
-            model = genai.GenerativeModel(
-                self.model_name,
-                system_instruction=(
-                    "You are a rigorous Chief Investment Auditor & AI Verification Officer for venture capital. "
-                    "Your job is to audit and cross-verify an ML model's statistical success predictions against "
-                    "the qualitative reality of a startup idea. "
-                    "Return ONLY valid JSON with these keys: "
-                    "audit_verdict (string, e.g. 'Verified & High Accuracy', 'Verified with Strategic Cautions', 'Divergence Flagged'), "
-                    "accuracy_confidence (integer 0-100 representing how confident you are in the unified assessment), "
-                    "statistical_alignment (string: 'High', 'Moderate', or 'Low' consistency between ML model and market reality), "
-                    "audit_summary (a 2-3 sentence executive audit assessing whether the ML numbers match reality), "
-                    "reconciliation_notes (array of 3 strings explaining nuances where pure ML statistical data agrees or disagrees with real-world execution), "
-                    "actionable_enhancements (array of 3 high-impact strategic actions the founder must take to boost their score)."
-                ),
-                generation_config={"response_mime_type": "application/json"}
-            )
-            prompt = (
-                f"Startup Idea: {idea_text}\n"
-                f"Overall Heuristic Score: {score_data.get('score', 5.0)}/10\n"
-                f"ML Predicted Success Probability: {ml_prediction.get('ml_success_probability', 50.0)}%\n"
-                f"ML Risk Index: {ml_prediction.get('risk_index', 'Moderate')}\n"
-                f"ML Matched Sector: {ml_prediction.get('matched_sector', 'General')} (Historical Sector Success Rate: {ml_prediction.get('sector_success_rate', 50)}%)\n"
-                f"Innovation: {detailed.get('innovation', 60)}/100, Market Demand: {detailed.get('market_demand', 60)}/100, Scalability: {detailed.get('scalability', 60)}/100\n"
-                f"Strengths: {', '.join(detailed.get('strengths', [])[:3])}\n"
-                f"Weaknesses: {', '.join(detailed.get('weaknesses', [])[:3])}\n"
-                "Audit this idea and return JSON."
-            )
-            response = model.generate_content(prompt)
-            raw = response.text.strip()
-            if raw.startswith("```"):
-                raw = raw.split("\n", 1)[-1].rsplit("```", 1)[0]
-            return json.loads(raw)
-        except Exception:
-            return self._fallback_audit(idea_text, ml_prediction, score_data)
+    def generate_summary(self, idea_text, score, idea_quality, detected_sector, detailed, req_override=None):
+        """Generate an executive summary combining all analysis data."""
+        text, _ = self._call_llm(
+            "Write a 2-3 sentence executive summary of this startup idea analysis. Mention the overall score, sector, and key insight.",
+            f"Idea: {idea_text}\nScore: {score}/10\nSector: {detected_sector}\nQuality: {idea_quality}",
+            json_mode=False,
+            req_override=req_override,
+        )
+        return text if text else self._fallback_summary(idea_text, score, idea_quality, detected_sector, detailed)
 
-    def chat_about_idea(self, idea_context, message_history, user_message):
-        """Conversational chat with Gemini about this specific startup idea."""
-        if not self.client_configured:
-            return {
-                'reply': "AI chat service is currently in offline fallback mode. Please ensure GEMINI_API_KEY is active."
-            }
-        try:
-            system_prompt = (
-                "You are IdeaScope Copilot, an elite AI startup mentor and venture strategist. "
-                "You are advising a founder on their evaluated startup idea. "
-                "You have full visibility into the idea's evaluation metrics:\n"
-                f"- Idea Title/Description: {idea_context.get('idea_text')}\n"
-                f"- Overall Score: {idea_context.get('score')}/10\n"
-                f"- ML Model Success Probability: {idea_context.get('ml_success_probability')}%\n"
-                f"- Sector: {idea_context.get('sector')}\n"
-                f"- Innovation: {idea_context.get('innovation')}/100, Market Demand: {idea_context.get('market_demand')}/100\n"
-                f"- Key Strengths: {idea_context.get('strengths')}\n"
-                f"- Key Risks: {idea_context.get('weaknesses')}\n\n"
-                "Answer the founder's questions with actionable, sharp, data-driven advice. "
-                "Keep responses engaging, structured with markdown bullet points where appropriate, and concise."
-            )
-            model = genai.GenerativeModel(self.model_name, system_instruction=system_prompt)
-            
-            formatted_prompt = ""
-            if message_history:
-                formatted_prompt += "Previous conversation:\n"
-                for msg in message_history[-6:]:
-                    role = "Founder" if msg.get('sender') == 'user' else "Copilot"
-                    formatted_prompt += f"{role}: {msg.get('text')}\n"
-                formatted_prompt += "\n"
-            formatted_prompt += f"Founder: {user_message}\nCopilot:"
+    def audit_and_verify_analysis(self, idea_text, ml_prediction, score_data, detailed, req_override=None):
+        """Cross-verify ML statistical predictions with qualitative feasibility using configured LLM."""
+        prompt = (
+            f"Startup Idea: {idea_text}\n"
+            f"Overall Heuristic Score: {score_data.get('score', 5.0)}/10\n"
+            f"ML Predicted Success Probability: {ml_prediction.get('ml_success_probability', 50.0)}%\n"
+            f"ML Risk Index: {ml_prediction.get('risk_index', 'Moderate')}\n"
+            f"ML Matched Sector: {ml_prediction.get('matched_sector', 'General')} "
+            f"(Historical Sector Success Rate: {ml_prediction.get('sector_success_rate', 50)}%, "
+            f"Cohort Size: {ml_prediction.get('sector_sample_size', 1000)})\n"
+            f"Innovation: {detailed.get('innovation', 60)}/100, Market Demand: {detailed.get('market_demand', 60)}/100, Scalability: {detailed.get('scalability', 60)}/100\n"
+            f"Strengths: {', '.join(detailed.get('strengths', [])[:3])}\n"
+            f"Weaknesses: {', '.join(detailed.get('weaknesses', [])[:3])}\n"
+            "Audit this idea and return JSON."
+        )
+        raw, meta = self._call_llm(
+            (
+                "You are a Chief Investment Auditor & AI Verification Officer. Cross-verify the trained ML model's statistical predictions "
+                "against the qualitative reality of the startup idea. Return ONLY valid JSON with: "
+                "audit_verdict (string), accuracy_confidence (0-100 integer), statistical_alignment ('High'|'Moderate'|'Low'), "
+                "audit_summary (2-3 sentences), reconciliation_notes (array of 3 strings), actionable_enhancements (array of 3 strings)."
+            ),
+            prompt,
+            json_mode=True,
+            req_override=req_override,
+        )
+        if raw:
+            try:
+                if raw.startswith("```"):
+                    raw = raw.split("\n", 1)[-1].rsplit("```", 1)[0]
+                parsed = json.loads(raw)
+                parsed['_llm_meta'] = meta
+                return parsed
+            except Exception:
+                pass
+        fallback = self._fallback_audit(idea_text, ml_prediction, score_data)
+        fallback['_llm_meta'] = meta
+        return fallback
 
-            response = model.generate_content(formatted_prompt)
-            return {'reply': response.text.strip()}
-        except Exception as e:
-            return {'reply': f"Error generating reply: {str(e)}"}
+    def chat_about_idea(self, idea_context, message_history, user_message, req_override=None):
+        """Conversational chat grounded in stored datasets, ML prediction, and configured LLM key."""
+        comps = idea_context.get('historical_comparables') or {}
+        succ_names = ', '.join([c.get('name', '') for c in comps.get('success', [])[:3] if c.get('name')])
+        caut_names = ', '.join([c.get('name', '') for c in comps.get('cautionary', [])[:2] if c.get('name')])
+
+        system_prompt = (
+            "You are IdeaScope Copilot, an AI startup strategist grounded in the user's trained ML datasets and market benchmarks.\n"
+            f"- Idea Title/Description: {idea_context.get('idea_text')}\n"
+            f"- Overall 7D Score: {idea_context.get('score')}/10\n"
+            f"- Trained ML Success Probability: {idea_context.get('ml_success_probability')}%\n"
+            f"- Matched Sector: {idea_context.get('sector')} "
+            f"(Cohort Success Rate: {idea_context.get('sector_success_rate', 'N/A')}%, "
+            f"Cohort Sample: {idea_context.get('sector_sample_size', 'N/A')} startups)\n"
+            f"- Median Sector Funding: ${idea_context.get('median_funding', 'N/A')}\n"
+            f"- Funded Comparables: {succ_names or 'N/A'} | Closed Comparables: {caut_names or 'N/A'}\n"
+            f"- Innovation: {idea_context.get('innovation')}/100, Market Demand: {idea_context.get('market_demand')}/100\n"
+            f"- Key Strengths: {idea_context.get('strengths')}\n"
+            f"- Key Risks: {idea_context.get('weaknesses')}\n\n"
+            "Answer with concise, practical, data-backed venture guidance referencing these metrics and dataset precedents."
+        )
+
+        formatted_prompt = ""
+        if message_history:
+            formatted_prompt += "Previous conversation:\n"
+            for msg in message_history[-6:]:
+                role = "Founder" if msg.get('sender') == 'user' else "Copilot"
+                formatted_prompt += f"{role}: {msg.get('text')}\n"
+            formatted_prompt += "\n"
+        formatted_prompt += f"Founder: {user_message}\nCopilot:"
+
+        text, meta = self._call_llm(system_prompt, formatted_prompt, json_mode=False, req_override=req_override)
+        if text:
+            return {'reply': text, 'llm_meta': meta}
+
+        # Data-grounded fallback using the trained ML cohort & comparables so user still gets useful dataset answers
+        prob = idea_context.get('ml_success_probability', 55)
+        sector = idea_context.get('sector', 'General')
+        score = idea_context.get('score', 5.0)
+        med = idea_context.get('median_funding', 350000)
+        fallback_reply = (
+            f"Data-Backed Summary (Standard Mode — connect your AI key in AI Key Setup for live advisor answers):\n\n"
+            f"• **Current Assessment**: '{idea_context.get('idea_text', 'Your idea')}' scored **{score}/10** with a **{prob}%** success outlook in the **{sector}** sector.\n"
+            f"• **Typical Funding**: Similar startups in {sector} raised a median of **${med:,}**.\n"
+            f"• **Similar Companies**: Successful peers include {succ_names or 'leading startups in this space'}; watch out for early pitfalls seen in closed peers ({caut_names or 'early cash burn and slow customer adoption'}).\n"
+            f"• **Next Step**: Focus on proving early customer demand and clear unit pricing before scaling."
+        )
+        return {'reply': fallback_reply, 'llm_meta': meta}
 
     @staticmethod
     def _fallback_audit(idea_text, ml_prediction, score_data):
@@ -180,105 +338,62 @@ class GeminiService:
             'accuracy_confidence': 82,
             'statistical_alignment': 'Moderate',
             'audit_summary': (
-                f"The idea shows an ML statistical success likelihood of {prob}%. "
-                f"Qualitative evaluation confirms moderate feasibility with market development required."
+                f"The trained ML cohort predicts a {prob}% success likelihood for {ml_prediction.get('matched_sector', 'this sector')}. "
+                f"Qualitative scoring ({score_data.get('score', 5.0)}/10) confirms core feasibility with disciplined GTM execution required."
             ),
             'reconciliation_notes': [
-                "Statistical sample from 66,000 startups shows high initial attrition for early-stage concepts",
-                "Differentiating the core value proposition improves survival odds significantly",
-                "Capital efficiency in the first 6 months is the primary determinant of milestone achievement"
+                f"Historical sample of {ml_prediction.get('sector_sample_size', 1500)} sector startups shows early execution determines survival.",
+                "Differentiating distribution and unit margins materially improves funding odds.",
+                "Capital efficiency in the first 6 months drives milestone progression.",
             ],
             'actionable_enhancements': [
-                "Build a clickable prototype to validate user intent before heavy engineering",
-                "Identify 5 design partners or early beta users",
-                "Define precise unit economics and customer acquisition channels"
+                "Validate willingness to pay with a focused pilot cohort before full engineering buildout.",
+                "Quantify CAC, payback period, and target audience wedge.",
+                "Align MVP milestones with the sector median funding trajectory.",
             ]
         }
 
-    # ── Fallback heuristics (no API key) ──────────────────
-
     @staticmethod
     def _fallback_summary(idea_text, score, idea_quality, detected_sector, detailed):
-        """Generate a fallback executive summary based on score data."""
         words = idea_text.split()
-        # Extract a short name from the idea
         idea_name = ' '.join(words[:6]).rstrip('.,!?') + ('...' if len(words) > 6 else '')
-
         if score >= 8:
-            verdict = 'shows exceptional potential with strong market alignment and innovation signals'
+            verdict = 'shows strong potential with solid market alignment and innovation signals'
         elif score >= 6:
-            verdict = 'demonstrates solid potential with room for strategic improvements'
+            verdict = 'demonstrates solid potential with room for strategic refinement'
         elif score >= 4:
-            verdict = 'has moderate potential but needs significant development in key areas'
+            verdict = 'has moderate potential and needs sharper market/execution detail'
         else:
-            verdict = 'is in its early conceptual stage and would benefit from further development'
-
-        quality_note = ''
-        if idea_quality in ('Vague', 'Basic'):
-            quality_note = (
-                f" The description was classified as '{idea_quality}' — "
-                f"adding more detail about your target market, unique approach, and execution strategy "
-                f"would significantly improve the analysis accuracy."
-            )
-
-        return (
-            f'Your idea "{idea_name}" scored {score}/10 and {verdict}. '
-            f'It falls under the {detected_sector} sector. '
-            f'{quality_note}'
-        ).strip()
+            verdict = 'is at an early concept stage and benefits from deeper specification'
+        return f'Your idea "{idea_name}" scored {score}/10 and {verdict} in the {detected_sector} sector.'
 
     @staticmethod
     def _fallback_expansion(idea_text):
         words = idea_text.lower().split()
         word_count = len(words)
-
-        # Detect domain hints for more tailored output
         domains = {
             'food': 'food & delivery', 'health': 'healthcare', 'finance': 'fintech',
             'education': 'edtech', 'ai': 'artificial intelligence', 'app': 'mobile application',
             'e-commerce': 'e-commerce', 'shop': 'retail', 'fitness': 'health & fitness',
-            'social': 'social media', 'game': 'gaming', 'travel': 'travel tech',
-            'real': 'real estate', 'farm': 'agriculture', 'green': 'sustainability',
-            'crypto': 'cryptocurrency', 'blockchain': 'blockchain', 'delivery': 'logistics',
+            'gym': 'fitness & wellness SaaS', 'social': 'social media', 'game': 'gaming',
+            'travel': 'travel tech', 'real': 'real estate', 'farm': 'agriculture',
+            'green': 'sustainability', 'crypto': 'cryptocurrency', 'blockchain': 'blockchain',
+            'delivery': 'logistics',
         }
-
         detected_domain = 'technology'
         for word in words:
             if word in domains:
                 detected_domain = domains[word]
                 break
 
-        if word_count < 10:
-            return (
-                f"Market Analysis: Even from this brief description, we can identify "
-                f"a concept in the {detected_domain} space. This market segment is growing "
-                f"with increasing demand for innovative solutions.\n\n"
-                f"Key Strengths: The {detected_domain} sector offers strong growth potential. "
-                f"Early-stage concepts have the advantage of pivoting quickly based on market signals.\n\n"
-                f"Potential Risks: The idea needs more definition to assess specific risks. "
-                f"Competition in {detected_domain} is significant, and without a clear differentiator, "
-                f"market entry could be challenging.\n\n"
-                f"Next Steps: 1) Define your target customer segment precisely. "
-                f"2) Identify 2-3 key problems you solve better than alternatives. "
-                f"3) Research existing competitors and their weaknesses. "
-                f"4) Draft a one-page business model canvas. "
-                f"5) Conduct 10+ customer discovery interviews."
-            )
-        else:
-            return (
-                f"Market Analysis: This idea addresses a growing market segment in {detected_domain} "
-                f"with significant potential. The concept described in {word_count} words shows promise "
-                f"for disruption and scalable growth.\n\n"
-                f"Key Strengths: Novel approach to {detected_domain}, potentially scalable model, "
-                f"and clear value proposition. The market timing appears favorable.\n\n"
-                f"Potential Risks: Market competition, execution complexity, funding requirements, "
-                f"and the need for product-market fit validation.\n\n"
-                f"Next Steps: 1) Validate with target customers through discovery interviews. "
-                f"2) Build MVP focusing on the core value proposition. "
-                f"3) Seek seed funding or bootstrap with early revenue. "
-                f"4) Establish 2-3 strategic partnerships in {detected_domain}. "
-                f"5) Set up analytics to measure key engagement metrics."
-            )
+        return (
+            f"Market Analysis: This {detected_domain} concept ({word_count} words) targets an active segment where "
+            f"clear distribution and recurring monetization are key differentiators.\n\n"
+            f"Next Steps:\n"
+            f"1) Validate core pain point with 10+ target customers.\n"
+            f"2) Build a lean MVP focused on the primary workflow.\n"
+            f"3) Track retention, CAC, and unit economics from day one."
+        )
 
     @staticmethod
     def _fallback_detailed(idea_text):
@@ -287,94 +402,48 @@ class GeminiService:
         words = idea_text.lower().split()
         word_count = len(words)
 
-        has_tech = bool(set(words) & {'ai', 'ml', 'blockchain', 'iot', 'automation', 'algorithm', 'smart', 'neural', 'data'})
-        has_market = bool(set(words) & {'market', 'customer', 'revenue', 'growth', 'scale', 'platform', 'saas', 'b2b', 'subscription'})
+        has_tech = bool(set(words) & {'ai', 'ml', 'blockchain', 'iot', 'automation', 'algorithm', 'smart', 'neural', 'data', 'saas', 'platform'})
+        has_market = bool(set(words) & {'market', 'customer', 'revenue', 'growth', 'scale', 'platform', 'saas', 'b2b', 'subscription', 'training'})
 
-        base_inn = 40 if word_count < 10 else 55
-        base_demand = 35 if word_count < 10 else 50
-        base_scale = 30 if word_count < 10 else 45
+        base_inn = 42 if word_count < 10 else 56
+        base_demand = 40 if word_count < 10 else 54
+        base_scale = 35 if word_count < 10 else 50
 
-        innovation_val = min(base_inn + (h % 30) + (15 if has_tech else 0), 100)
-        demand_val = min(base_demand + (h % 35) + (15 if has_market else 0), 100)
-        scale_val = min(base_scale + (h % 40) + (10 if has_tech else 0), 100)
+        innovation_val = min(base_inn + (h % 28) + (14 if has_tech else 0), 100)
+        demand_val = min(base_demand + (h % 30) + (14 if has_market else 0), 100)
+        scale_val = min(base_scale + (h % 32) + (10 if has_tech else 0), 100)
 
         risk = 'High' if word_count < 10 else ('Medium' if word_count < 30 else ['Low', 'Medium', 'Medium'][h % 3])
         clarity = 'Low' if word_count < 8 else ('Medium' if word_count < 30 else 'High')
-
         refined = (
-            f"{idea_text.strip().rstrip('.')}. "
-            f"This concept could be developed as a platform that solves specific pain points "
-            f"for targeted users, leveraging technology for automation and scale. "
-            f"Consider defining the target audience, key differentiators, and revenue model."
-        ) if word_count < 15 else idea_text
-
-        if word_count < 10:
-            summary = (
-                "This is an early-stage concept that needs further development. "
-                "While the core idea has potential, adding detail about target users, "
-                "unique approach, and market opportunity would enable a much stronger analysis."
-            )
-            comp_adv = "To be determined — the concept needs more definition to identify unique advantages."
-            target = "Not yet specified — defining a clear target audience is a critical next step."
-            monetization = "Revenue model not specified — consider subscription, freemium, marketplace, or transactional models."
-            strengths = [
-                "Early stage allows for maximum flexibility and pivoting",
-                "Concept can be shaped to match market demand",
-                "Low initial investment needed to validate",
-            ]
-            weaknesses = [
-                "Idea needs significantly more detail for accurate evaluation",
-                "No target audience defined yet",
-                "Revenue model not yet specified",
-                "Competitive landscape not addressed",
-            ]
-            recommendations = [
-                "Expand the idea description to 3-4 detailed sentences",
-                "Identify your specific target customer segment",
-                "Define what makes your approach unique",
-                "Research top 3 existing competitors in this space",
-                "Create a simple revenue model hypothesis",
-                "Conduct at least 10 customer discovery interviews",
-            ]
-        else:
-            summary = (
-                f"This idea demonstrates {'strong' if innovation_val > 70 else 'moderate'} innovation "
-                f"potential with {'promising' if demand_val > 60 else 'developing'} market demand signals. "
-                f"{'The concept is well-articulated and shows clear market awareness.' if has_market else 'Adding market context would strengthen the proposition.'}"
-            )
-            comp_adv = "Unique approach with differentiated value proposition in its target market"
-            target = "Tech-savvy professionals and early adopters in the target demographic"
-            monetization = "SaaS subscription model with freemium tier for user acquisition"
-            strengths = [
-                "Innovative concept with growth potential",
-                "Scalable architecture possibilities",
-                "Clear market need identified",
-            ]
-            weaknesses = [
-                "Early stage — needs market validation",
-                "Requires investment for development",
-                "Competitive landscape needs analysis",
-            ]
-            recommendations = [
-                "Conduct customer discovery interviews with target users",
-                "Build a minimum viable product (MVP)",
-                "Establish key partnerships in the industry",
-                "Set up metrics tracking from day one",
-                "Create a go-to-market strategy document",
-            ]
+            f"{idea_text.strip().rstrip('.')}. Define the target user segment, recurring pricing model, and initial GTM channel."
+            if word_count < 15 else idea_text
+        )
 
         return {
             "innovation": innovation_val,
             "market_demand": demand_val,
             "scalability": scale_val,
             "risk_level": risk,
-            "competitive_advantage": comp_adv,
-            "target_audience": target,
-            "monetization": monetization,
-            "strengths": strengths,
-            "weaknesses": weaknesses,
-            "recommendations": recommendations,
-            "summary": summary,
+            "competitive_advantage": "Focused workflow execution and domain specialization",
+            "target_audience": "Early adopters and niche operators in the target vertical",
+            "monetization": "Recurring subscription or usage-based SaaS pricing",
+            "strengths": [
+                "Clear core concept with fast MVP validation potential",
+                "Scalable digital distribution path",
+                "Adaptable to early user discovery feedback",
+            ],
+            "weaknesses": [
+                "Needs sharper differentiation and quantified unit economics",
+                "Early-stage customer acquisition validation required",
+                "Competitive positioning requires defined wedge",
+            ],
+            "recommendations": [
+                "Interview 10–15 target users to validate willingness to pay",
+                "Ship a scoped MVP focusing on one high-frequency problem",
+                "Define pricing tiers and core retention KPIs before scaling",
+            ],
+            "summary": f"Concept shows {'strong' if innovation_val > 70 else 'moderate'} innovation and {'promising' if demand_val > 60 else 'developing'} demand signals.",
             "refined_idea": refined,
             "idea_clarity": clarity,
         }

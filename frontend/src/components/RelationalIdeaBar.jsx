@@ -3,11 +3,11 @@ import { Link, useLocation, useNavigate } from 'react-router-dom';
 import { useActiveIdea } from '../context/IdeaContext';
 
 const IDEA_GRAPH_NODES = [
-  { path: '/analysis', label: 'Overview & 7D' },
-  { path: '/powerbi', label: 'ML & Visuals' },
-  { path: '/audit', label: 'Gemini Audit' },
-  { path: '/comparables', label: '66k Comps' },
-  { path: '/copilot', label: 'Copilot' },
+  { path: '/analysis', label: 'Full Overview' },
+  { path: '/powerbi', label: 'Charts' },
+  { path: '/audit', label: 'AI Check' },
+  { path: '/comparables', label: 'Similar Startups' },
+  { path: '/copilot', label: 'AI Advisor' },
 ];
 
 export default function RelationalIdeaBar() {
@@ -35,11 +35,11 @@ export default function RelationalIdeaBar() {
   };
 
   return (
-    <div className="relational-bar" role="region" aria-label="Active idea relational context">
+    <div className="relational-bar" role="region" aria-label="Active startup idea selector">
       <div className="relational-entity">
         <div className="relational-selector-wrap">
           <label htmlFor="active-idea-switcher" className="relational-label">
-            Active Idea
+            Selected Idea
           </label>
           <select
             id="active-idea-switcher"
@@ -49,11 +49,11 @@ export default function RelationalIdeaBar() {
             disabled={loadingIdea}
           >
             <option value="demo">
-              Sample: Automated Hygienic QSR Street-Food Chain
+              Sample: Automated Hygienic Street-Food Chain
             </option>
             {historyList.map((item) => (
               <option key={item.id} value={String(item.id)}>
-                #{item.id} · {(item.title || item.idea || 'Untitled').slice(0, 48)} ({item.score}/10)
+                {(item.title || item.idea || 'Untitled Idea').slice(0, 52)} ({item.score}/10)
               </option>
             ))}
           </select>
@@ -66,16 +66,16 @@ export default function RelationalIdeaBar() {
           </span>
           {ml.ml_success_probability != null && (
             <span className="rel-pill rel-pill-ml">
-              ML {ml.ml_success_probability}%
+              {ml.ml_success_probability}% Success Outlook
             </span>
           )}
           {activeIdea?.isDemo && (
-            <span className="rel-pill rel-pill-demo">Sample Mode</span>
+            <span className="rel-pill rel-pill-demo">Sample Idea</span>
           )}
         </div>
       </div>
 
-      <nav className="relational-nodes" aria-label="Related views for active idea">
+      <nav className="relational-nodes" aria-label="Views for selected idea">
         {IDEA_GRAPH_NODES.map((node) => {
           const active = location.pathname === node.path;
           return (
@@ -89,9 +89,6 @@ export default function RelationalIdeaBar() {
             </Link>
           );
         })}
-        <Link to="/submit" className="rel-new-btn">
-          + New Idea
-        </Link>
       </nav>
     </div>
   );

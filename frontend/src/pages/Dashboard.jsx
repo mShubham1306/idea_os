@@ -168,7 +168,7 @@ function Dashboard() {
         </div>
         <div style={{ display: 'flex', gap: '0.6rem', flexWrap: 'wrap' }}>
           <Link to="/history" className="btn btn-secondary" style={{ padding: '0.55rem 1rem', fontSize: '0.84rem' }}>
-            Idea Registry
+            Saved Ideas
           </Link>
           <Link to="/submit" className="btn btn-primary" style={{ padding: '0.55rem 1rem', fontSize: '0.84rem' }}>
             + Validate New Idea
@@ -179,11 +179,11 @@ function Dashboard() {
       {/* Stat cards */}
       <div className="stat-grid" style={{ marginBottom: '2rem' }}>
         <DashboardCard title="Evaluated Ideas" value={stats?.total_ideas ?? 0} icon={<IconSpark size={20} />} iconColor="blue" />
-        <DashboardCard title="Portfolio Avg Score" value={`${stats?.average_score ?? 0}/10`} icon={<IconTarget size={20} />} iconColor="orange" />
-        <DashboardCard title="Top Sector" value={topCategoryName} icon={<IconLayers size={20} />} iconColor="purple" />
+        <DashboardCard title="Average Idea Score" value={`${stats?.average_score ?? 0}/10`} icon={<IconTarget size={20} />} iconColor="orange" />
+        <DashboardCard title="Top Industry" value={topCategoryName} icon={<IconLayers size={20} />} iconColor="purple" />
         <DashboardCard
-          title="Market Health Index"
-          value={market?.overall_health != null ? `${market.overall_health}/100` : '66k ML'}
+          title="Market Health"
+          value={market?.overall_health != null ? `${market.overall_health}/100` : '66k+ Peers'}
           icon={<IconTrendingUp size={20} />}
           iconColor="green"
         />
@@ -194,7 +194,7 @@ function Dashboard() {
         <ChartBox title="Score Trend (Last 7 Days)">
           <Line data={lineData} options={lineOptions} />
         </ChartBox>
-        <ChartBox title="Ideas by Sector">
+        <ChartBox title="Ideas by Industry">
           {catDist.length > 0 ? (
             <div style={{ maxWidth: 280, margin: '0 auto' }}>
               <Doughnut data={doughnutData} options={doughnutOptions} />
@@ -205,13 +205,13 @@ function Dashboard() {
         </ChartBox>
       </div>
 
-      {/* Relational Recent Ideas Table */}
+      {/* Recent Ideas Table */}
       <div className="workspace-surface" style={{ marginBottom: '2rem' }}>
         <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '1rem', flexWrap: 'wrap', gap: '0.5rem' }}>
           <div>
             <h2 style={{ fontSize: '1.1rem', fontWeight: 700, margin: 0 }}>Recent Evaluated Ideas</h2>
             <p style={{ fontSize: '0.82rem', color: 'var(--text-muted)', margin: 0 }}>
-              Click any idea to load its 7D scores, 66k ML cohort, Gemini audit, and Copilot context
+              Click any idea to view its full breakdown, startup comparisons, charts, and AI Advisor
             </p>
           </div>
           <Link to="/history" style={{ fontSize: '0.82rem', fontWeight: 600, color: '#38bdf8' }}>
@@ -221,7 +221,7 @@ function Dashboard() {
 
         {history.length === 0 ? (
           <div style={{ padding: '1.5rem 0', color: 'var(--text-muted)', fontSize: '0.9rem' }}>
-            No ideas stored in database yet. <Link to="/submit" style={{ color: '#38bdf8' }}>Submit your first startup idea</Link>.
+            No ideas saved yet. <Link to="/submit" style={{ color: '#38bdf8' }}>Validate your first startup idea</Link>.
           </div>
         ) : (
           <div style={{ overflowX: 'auto' }}>
@@ -230,7 +230,7 @@ function Dashboard() {
               <thead>
                 <tr>
                   <th scope="col">Idea</th>
-                  <th scope="col">Sector</th>
+                  <th scope="col">Industry</th>
                   <th scope="col">Score</th>
                   <th scope="col">Date</th>
                   <th scope="col">Action</th>
@@ -269,7 +269,7 @@ function Dashboard() {
                           handleOpenIdea(item.id);
                         }}
                       >
-                        Open Graph
+                        Open Report
                       </button>
                     </td>
                   </tr>

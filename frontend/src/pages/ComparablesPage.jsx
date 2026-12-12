@@ -32,10 +32,10 @@ export default function ComparablesPage() {
     setSubmitting(true);
     try {
       await submitIdeaFeedback(feedbackIdea.trim(), ml.matched_sector || 'General', feedbackStatus);
-      setFeedbackMsg('Outcome feedback recorded in backend/data/user_feedback_data.csv.');
+      setFeedbackMsg('Startup outcome saved! Visit Your Datasets to refresh predictions with this new record.');
       setFeedbackIdea('');
     } catch {
-      setFeedbackMsg('Could not record feedback. Ensure Flask backend is running.');
+      setFeedbackMsg('Could not save this outcome right now.');
     } finally {
       setSubmitting(false);
     }
@@ -63,53 +63,58 @@ export default function ComparablesPage() {
       >
         <div>
           <h1 style={{ fontSize: '1.75rem', fontWeight: 800, color: '#f8fafc', margin: '0 0 0.35rem 0' }}>
-            66,368 Startup Comparables &amp; Benchmarks
+            Similar Startups &amp; Funding Benchmarks
           </h1>
           <p style={{ color: '#94a3b8', fontSize: '0.9rem', margin: 0 }}>
-            Historical funding quartiles and cohort precedents in{' '}
+            Real funding levels and company outcomes in{' '}
             <strong style={{ color: '#38bdf8' }}>{ml.matched_sector || activeIdea.detected_sector || 'General'}</strong> for{' '}
             <strong style={{ color: '#cbd5e1' }}>{idea.title || idea.description?.slice(0, 60) || 'Active Concept'}</strong>
           </p>
         </div>
 
-        <Link to="/powerbi" className="btn btn-secondary" style={{ padding: '0.5rem 1rem', fontSize: '0.84rem' }}>
-          ML &amp; Market Visuals
-        </Link>
+        <div style={{ display: 'flex', gap: '0.6rem', flexWrap: 'wrap' }}>
+          <Link to="/datasets" className="btn btn-secondary" style={{ padding: '0.5rem 1rem', fontSize: '0.84rem' }}>
+            Manage Datasets
+          </Link>
+          <Link to="/powerbi" className="btn btn-secondary" style={{ padding: '0.5rem 1rem', fontSize: '0.84rem' }}>
+            Charts &amp; Forecasts
+          </Link>
+        </div>
       </div>
 
-      {/* Top Quartile Ribbon */}
+      {/* Funding Benchmarks */}
       <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(210px, 1fr))', gap: '1rem', marginBottom: '1.5rem' }}>
         <div className="workspace-surface" style={{ borderLeft: '4px solid #94a3b8' }}>
-          <div style={{ fontSize: '0.74rem', color: '#94a3b8', textTransform: 'uppercase' }}>25th Percentile (Seed)</div>
-          <div style={{ fontSize: '1.7rem', fontWeight: 800, color: '#f8fafc', margin: '0.2rem 0' }}>{formatCurrency(quartiles.p25)}</div>
-          <div style={{ fontSize: '0.75rem', color: '#94a3b8' }}>Early traction baseline</div>
+          <div style={{ fontSize: '0.74rem', color: '#94a3b8', textTransform: 'uppercase' }}>Early Seed Level</div>
+          <div className="tabular-nums" style={{ fontSize: '1.7rem', fontWeight: 800, color: '#f8fafc', margin: '0.2rem 0' }}>{formatCurrency(quartiles.p25)}</div>
+          <div style={{ fontSize: '0.75rem', color: '#94a3b8' }}>Starting traction funding</div>
         </div>
 
         <div className="workspace-surface" style={{ borderLeft: '4px solid #06b6d4' }}>
-          <div style={{ fontSize: '0.74rem', color: '#06b6d4', textTransform: 'uppercase' }}>50th Percentile (Median)</div>
-          <div style={{ fontSize: '1.7rem', fontWeight: 800, color: '#06b6d4', margin: '0.2rem 0' }}>{formatCurrency(quartiles.median)}</div>
-          <div style={{ fontSize: '0.75rem', color: '#38bdf8' }}>Typical early cohort</div>
+          <div style={{ fontSize: '0.74rem', color: '#06b6d4', textTransform: 'uppercase' }}>Typical Median</div>
+          <div className="tabular-nums" style={{ fontSize: '1.7rem', fontWeight: 800, color: '#06b6d4', margin: '0.2rem 0' }}>{formatCurrency(quartiles.median)}</div>
+          <div style={{ fontSize: '0.75rem', color: '#38bdf8' }}>Most common early funding</div>
         </div>
 
         <div className="workspace-surface" style={{ borderLeft: '4px solid #3b82f6' }}>
-          <div style={{ fontSize: '0.74rem', color: '#3b82f6', textTransform: 'uppercase' }}>75th Percentile (Growth)</div>
-          <div style={{ fontSize: '1.7rem', fontWeight: 800, color: '#3b82f6', margin: '0.2rem 0' }}>{formatCurrency(quartiles.p75)}</div>
+          <div style={{ fontSize: '0.74rem', color: '#3b82f6', textTransform: 'uppercase' }}>Growth Stage</div>
+          <div className="tabular-nums" style={{ fontSize: '1.7rem', fontWeight: 800, color: '#3b82f6', margin: '0.2rem 0' }}>{formatCurrency(quartiles.p75)}</div>
           <div style={{ fontSize: '0.75rem', color: '#93c5fd' }}>Expansion capital</div>
         </div>
 
         <div className="workspace-surface" style={{ borderLeft: '4px solid #10b981' }}>
-          <div style={{ fontSize: '0.74rem', color: '#10b981', textTransform: 'uppercase' }}>90th Percentile (Leaders)</div>
-          <div style={{ fontSize: '1.7rem', fontWeight: 800, color: '#10b981', margin: '0.2rem 0' }}>{formatCurrency(quartiles.p90)}</div>
-          <div style={{ fontSize: '0.75rem', color: '#6ee7b7' }}>Top sector breakouts</div>
+          <div style={{ fontSize: '0.74rem', color: '#10b981', textTransform: 'uppercase' }}>Category Leaders</div>
+          <div className="tabular-nums" style={{ fontSize: '1.7rem', fontWeight: 800, color: '#10b981', margin: '0.2rem 0' }}>{formatCurrency(quartiles.p90)}</div>
+          <div style={{ fontSize: '0.75rem', color: '#6ee7b7' }}>Top 10% funded startups</div>
         </div>
       </div>
 
-      {/* ML Driving Factors */}
+      {/* Key Factors */}
       {(positives.length > 0 || cautions.length > 0) && (
         <div className="workspace-grid-2" style={{ marginBottom: '1.5rem' }}>
           <div className="workspace-surface" style={{ borderColor: 'rgba(16, 185, 129, 0.25)' }}>
             <h2 style={{ fontSize: '1rem', fontWeight: 700, color: '#10b981', marginBottom: '0.75rem' }}>
-              ML Positive Feature Signals
+              Encouraging Market Signals
             </h2>
             <ul style={{ margin: 0, paddingLeft: '1.2rem', display: 'flex', flexDirection: 'column', gap: '0.45rem', color: '#cbd5e1', fontSize: '0.86rem' }}>
               {positives.map((p, i) => <li key={i}>{p}</li>)}
@@ -117,7 +122,7 @@ export default function ComparablesPage() {
           </div>
           <div className="workspace-surface" style={{ borderColor: 'rgba(245, 158, 11, 0.25)' }}>
             <h2 style={{ fontSize: '1rem', fontWeight: 700, color: '#f59e0b', marginBottom: '0.75rem' }}>
-              ML Structural Cautions
+              Challenges to Watch
             </h2>
             <ul style={{ margin: 0, paddingLeft: '1.2rem', display: 'flex', flexDirection: 'column', gap: '0.45rem', color: '#cbd5e1', fontSize: '0.86rem' }}>
               {cautions.map((c, i) => <li key={i}>{c}</li>)}
@@ -126,14 +131,14 @@ export default function ComparablesPage() {
         </div>
       )}
 
-      {/* Historical Precedents */}
+      {/* Real Company Examples */}
       <div className="workspace-grid-2" style={{ marginBottom: '1.5rem' }}>
         <div className="workspace-surface" style={{ borderColor: 'rgba(16, 185, 129, 0.25)' }}>
           <h3 style={{ fontSize: '1.05rem', fontWeight: 700, color: '#10b981', marginBottom: '0.5rem' }}>
-            Historical Funded Precedents
+            Successful &amp; Funded Peers
           </h3>
           <p style={{ fontSize: '0.84rem', color: '#94a3b8', marginBottom: '1rem' }}>
-            Startups in the matched cohort that achieved operating scale, acquisition, or IPO:
+            Startups in this space that raised funding and continued growing or exited:
           </p>
 
           <div style={{ display: 'flex', flexDirection: 'column', gap: '0.7rem' }}>
@@ -156,23 +161,23 @@ export default function ComparablesPage() {
                     <div style={{ fontSize: '0.75rem', color: '#94a3b8', textTransform: 'capitalize' }}>Status: {comp.status}</div>
                   </div>
                   <div style={{ textAlign: 'right' }}>
-                    <div style={{ color: '#10b981', fontWeight: 800, fontSize: '1rem' }}>{formatCurrency(comp.funding_numeric)}</div>
-                    <div style={{ fontSize: '0.7rem', color: '#6ee7b7' }}>Funding</div>
+                    <div className="tabular-nums" style={{ color: '#10b981', fontWeight: 800, fontSize: '1rem' }}>{formatCurrency(comp.funding_numeric)}</div>
+                    <div style={{ fontSize: '0.7rem', color: '#6ee7b7' }}>Total Raised</div>
                   </div>
                 </div>
               ))
             ) : (
-              <p style={{ color: 'var(--text-muted)', fontSize: '0.86rem' }}>No funded comparables matched for this sector.</p>
+              <p style={{ color: 'var(--text-muted)', fontSize: '0.86rem' }}>No funded examples found for this category.</p>
             )}
           </div>
         </div>
 
         <div className="workspace-surface" style={{ borderColor: 'rgba(244, 63, 94, 0.25)' }}>
           <h3 style={{ fontSize: '1.05rem', fontWeight: 700, color: '#f43f5e', marginBottom: '0.5rem' }}>
-            Cautionary Closed Precedents
+            Cautionary Closed Companies
           </h3>
           <p style={{ fontSize: '0.84rem', color: '#94a3b8', marginBottom: '1rem' }}>
-            Startups in the matched cohort that ceased operations:
+            Startups in this space that later shut down:
           </p>
 
           <div style={{ display: 'flex', flexDirection: 'column', gap: '0.7rem' }}>
@@ -195,37 +200,37 @@ export default function ComparablesPage() {
                     <div style={{ fontSize: '0.75rem', color: '#f43f5e' }}>Status: Closed</div>
                   </div>
                   <div style={{ textAlign: 'right' }}>
-                    <div style={{ color: '#cbd5e1', fontWeight: 700, fontSize: '0.95rem' }}>{formatCurrency(comp.funding_numeric)}</div>
-                    <div style={{ fontSize: '0.7rem', color: '#94a3b8' }}>Peak Capital</div>
+                    <div className="tabular-nums" style={{ color: '#cbd5e1', fontWeight: 700, fontSize: '0.95rem' }}>{formatCurrency(comp.funding_numeric)}</div>
+                    <div style={{ fontSize: '0.7rem', color: '#94a3b8' }}>Funding</div>
                   </div>
                 </div>
               ))
             ) : (
-              <p style={{ color: 'var(--text-muted)', fontSize: '0.86rem' }}>No closed comparables flagged in this slice.</p>
+              <p style={{ color: 'var(--text-muted)', fontSize: '0.86rem' }}>No closed companies flagged in this category.</p>
             )}
           </div>
         </div>
       </div>
 
-      {/* Incremental Learning Feedback */}
+      {/* Add Startup Outcome */}
       <div className="workspace-surface" style={{ borderColor: 'rgba(59, 130, 246, 0.3)' }}>
         <h3 style={{ fontSize: '1.05rem', fontWeight: 700, color: '#f8fafc', marginBottom: '0.35rem' }}>
-          Continuous Incremental ML Ingestion
+          Record a Real Startup Outcome
         </h3>
         <p style={{ fontSize: '0.84rem', color: '#94a3b8', marginBottom: '1.1rem' }}>
-          Record real-world startup outcomes into <code>user_feedback_data.csv</code> for future model fine-tuning.
+          Add real-world startup outcomes so IdeaScope improves future industry forecasts.
         </p>
 
         <form onSubmit={handleFeedbackSubmit} style={{ display: 'flex', flexWrap: 'wrap', gap: '0.75rem', alignItems: 'end' }}>
           <div style={{ flex: '1 1 280px' }}>
             <label htmlFor="feedback-idea" className="form-label" style={{ fontSize: '0.76rem' }}>
-              Startup Name or Concept
+              Startup Name or Summary
             </label>
             <input
               id="feedback-idea"
               type="text"
               className="input"
-              placeholder="Startup name or idea summary..."
+              placeholder="Startup name or short description..."
               value={feedbackIdea}
               onChange={(e) => setFeedbackIdea(e.target.value)}
               style={{ padding: '0.65rem 0.9rem', fontSize: '0.86rem' }}
@@ -234,7 +239,7 @@ export default function ComparablesPage() {
 
           <div style={{ flex: '0 1 220px' }}>
             <label htmlFor="feedback-status" className="form-label" style={{ fontSize: '0.76rem' }}>
-              Observed Outcome
+              Outcome
             </label>
             <select
               id="feedback-status"
@@ -255,7 +260,7 @@ export default function ComparablesPage() {
             className="btn btn-primary"
             style={{ padding: '0.68rem 1.25rem', fontSize: '0.86rem' }}
           >
-            {submitting ? 'Saving...' : 'Ingest Feedback'}
+            {submitting ? 'Saving...' : 'Save Outcome'}
           </button>
         </form>
         {feedbackMsg && (

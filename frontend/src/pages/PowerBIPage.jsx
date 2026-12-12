@@ -34,10 +34,10 @@ export default function PowerBIPage() {
       >
         <div>
           <h1 style={{ fontSize: '1.75rem', fontWeight: 800, color: '#f8fafc', margin: '0 0 0.35rem 0' }}>
-            ML &amp; Market Visual Analytics
+            Charts &amp; Funding Forecasts
           </h1>
           <p style={{ color: '#94a3b8', fontSize: '0.9rem', margin: 0 }}>
-            Valuation histograms, 5-axis radar moat, and cohort comparisons for{' '}
+            Visual industry comparisons, funding ranges, and growth outlook for{' '}
             <strong style={{ color: '#38bdf8' }}>
               {idea.title || idea.description?.slice(0, 60) || 'Active Startup Concept'}
             </strong>
@@ -46,13 +46,13 @@ export default function PowerBIPage() {
 
         <div style={{ display: 'flex', gap: '0.6rem', flexWrap: 'wrap' }}>
           <Link to="/analysis" className="btn btn-secondary" style={{ padding: '0.5rem 1rem', fontSize: '0.84rem' }}>
-            Overview &amp; 7D
+            Full Overview
           </Link>
           <Link to="/comparables" className="btn btn-secondary" style={{ padding: '0.5rem 1rem', fontSize: '0.84rem' }}>
-            66k Comps
+            Similar Startups
           </Link>
           <Link to="/submit" className="btn btn-primary" style={{ padding: '0.5rem 1rem', fontSize: '0.84rem' }}>
-            + New Idea
+            + Validate Idea
           </Link>
         </div>
       </div>

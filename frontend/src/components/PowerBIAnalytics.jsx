@@ -97,7 +97,7 @@ export default function PowerBIAnalytics({ mlPrediction, geminiAudit, detailed, 
         borderRadius: 4,
       },
       {
-        label: 'Sector Cohort Avg (66k Dataset)',
+        label: 'Industry Average',
         data: [52, 58, 50, Math.round(ml.sector_success_rate || 50), 48],
         backgroundColor: 'rgba(148, 163, 184, 0.25)',
         borderColor: '#94a3b8',
@@ -206,18 +206,18 @@ export default function PowerBIAnalytics({ mlPrediction, geminiAudit, detailed, 
       >
         <div>
           <h2 style={{ fontSize: '1.2rem', fontWeight: 700, color: '#f8fafc', margin: '0 0 0.2rem 0' }}>
-            IdeaScope Intelligence Charts
+            IdeaScope Visual Analytics
           </h2>
           <span style={{ fontSize: '0.8rem', color: '#94a3b8' }}>
-            HistGradientBoostingClassifier (66,368 Startups) + Gemini 3.6 Audit
+            Benchmarked against 66,368 real startup records &amp; AI verification
           </span>
         </div>
 
         <div role="tablist" aria-label="Analytics chart views" style={{ display: 'flex', gap: '0.45rem', flexWrap: 'wrap', background: 'rgba(2, 6, 23, 0.5)', padding: '0.35rem', borderRadius: '10px' }}>
           {[
-            { id: 'overview', label: '4-Chart Overview' },
-            { id: 'distributions', label: 'Valuation Histogram' },
-            { id: 'benchmarks', label: 'Quartiles & Comps' },
+            { id: 'overview', label: 'All 4 Charts' },
+            { id: 'distributions', label: 'Funding Brackets' },
+            { id: 'benchmarks', label: 'Funding & Peers' },
           ].map((tab) => (
             <button
               key={tab.id}
@@ -243,7 +243,7 @@ export default function PowerBIAnalytics({ mlPrediction, geminiAudit, detailed, 
       {/* KPI Tiles */}
       <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(210px, 1fr))', gap: '1rem', marginBottom: '1.5rem' }}>
         <div className="workspace-surface" style={{ borderLeft: '4px solid #06b6d4' }}>
-          <div style={{ fontSize: '0.74rem', color: '#94a3b8', textTransform: 'uppercase' }}>ML Success Probability</div>
+          <div style={{ fontSize: '0.74rem', color: '#94a3b8', textTransform: 'uppercase' }}>Success Outlook</div>
           <div style={{ fontSize: '1.85rem', fontWeight: 800, color: '#06b6d4', margin: '0.25rem 0' }}>
             {ml.ml_success_probability ?? 58.5}%
           </div>
@@ -251,12 +251,12 @@ export default function PowerBIAnalytics({ mlPrediction, geminiAudit, detailed, 
         </div>
 
         <div className="workspace-surface" style={{ borderLeft: '4px solid #3b82f6' }}>
-          <div style={{ fontSize: '0.74rem', color: '#94a3b8', textTransform: 'uppercase' }}>Gemini Audit Confidence</div>
+          <div style={{ fontSize: '0.74rem', color: '#94a3b8', textTransform: 'uppercase' }}>AI Verification Confidence</div>
           <div style={{ fontSize: '1.85rem', fontWeight: 800, color: '#3b82f6', margin: '0.25rem 0' }}>
             {audit.accuracy_confidence ?? 82}%
           </div>
           <Link to="/audit" style={{ fontSize: '0.75rem', color: '#38bdf8' }}>
-            {audit.audit_verdict || 'Open Audit Hub'} →
+            {audit.audit_verdict || 'View AI Verification'} →
           </Link>
         </div>
 
@@ -265,16 +265,16 @@ export default function PowerBIAnalytics({ mlPrediction, geminiAudit, detailed, 
           <div style={{ fontSize: '1.85rem', fontWeight: 800, color: '#10b981', margin: '0.25rem 0' }}>
             {formatCurrency(ml.estimated_funding_usd || quartiles.median)}
           </div>
-          <div style={{ fontSize: '0.75rem', color: '#94a3b8' }}>Sector Median: {formatCurrency(quartiles.median)}</div>
+          <div style={{ fontSize: '0.75rem', color: '#94a3b8' }}>Typical Median: {formatCurrency(quartiles.median)}</div>
         </div>
 
         <div className="workspace-surface" style={{ borderLeft: '4px solid #8b5cf6' }}>
-          <div style={{ fontSize: '0.74rem', color: '#94a3b8', textTransform: 'uppercase' }}>ML Cohort Baseline</div>
+          <div style={{ fontSize: '0.74rem', color: '#94a3b8', textTransform: 'uppercase' }}>Startups Compared</div>
           <div style={{ fontSize: '1.85rem', fontWeight: 800, color: '#a78bfa', margin: '0.25rem 0' }}>
             {(ml.model_info?.dataset_records ?? 66368).toLocaleString()}
           </div>
           <div style={{ fontSize: '0.75rem', color: '#94a3b8' }}>
-            ROC-AUC: {ml.model_info?.validation_roc_auc ?? '0.7536'}
+            Historical Outcome Accuracy: {ml.model_info?.validation_accuracy ?? '68.9'}%
           </div>
         </div>
       </div>
@@ -322,10 +322,10 @@ export default function PowerBIAnalytics({ mlPrediction, geminiAudit, detailed, 
       {activeTab === 'distributions' && (
         <div className="workspace-surface">
           <h3 style={{ fontSize: '1.1rem', fontWeight: 700, color: '#f8fafc', marginBottom: '0.4rem' }}>
-            Historical Startup Funding Histogram ({ml.matched_sector || sector})
+            Typical Startup Funding Ranges ({ml.matched_sector || sector})
           </h3>
           <p style={{ fontSize: '0.85rem', color: '#94a3b8', marginBottom: '1.25rem' }}>
-            Distribution across {ml.sector_sample_size || 1500} comparable startups. Cyan highlights the median funding bracket.
+            Funding distribution across {ml.sector_sample_size || 1500} similar companies. Cyan highlights the typical mid-point range.
           </p>
           <div style={{ height: '380px' }}>
             <Bar data={histData} options={histOptions} />
@@ -337,12 +337,12 @@ export default function PowerBIAnalytics({ mlPrediction, geminiAudit, detailed, 
         <div className="workspace-grid-2">
           <div className="workspace-surface">
             <h3 style={{ fontSize: '1rem', fontWeight: 700, color: '#f8fafc', marginBottom: '1rem' }}>
-              Sector Funding Quartiles
+              Industry Funding Stages
             </h3>
             <div style={{ display: 'flex', flexDirection: 'column', gap: '1rem' }}>
               {[
-                { label: '25th Percentile (Seed)', val: quartiles.p25, color: '#94a3b8' },
-                { label: '50th Percentile (Median)', val: quartiles.median, color: '#06b6d4' },
+                { label: 'Early Seed Stage (Lower 25%)', val: quartiles.p25, color: '#94a3b8' },
+                { label: 'Typical Mid-Point (Median)', val: quartiles.median, color: '#06b6d4' },
                 { label: '75th Percentile (Growth)', val: quartiles.p75, color: '#3b82f6' },
                 { label: '90th Percentile (Leaders)', val: quartiles.p90, color: '#10b981' },
               ].map((q, idx) => (

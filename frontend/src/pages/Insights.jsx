@@ -47,7 +47,7 @@ function Insights() {
     fetchData();
   }, []);
 
-  if (loading) return <Loader text="Loading sector & stock intelligence..." />;
+  if (loading) return <Loader text="Loading industry market trends..." />;
 
   const catDist = data?.category_distribution || [];
   const topKw = data?.top_keywords || [];
@@ -103,43 +103,43 @@ function Insights() {
   return (
     <motion.div initial={{ opacity: 0 }} animate={{ opacity: 1 }} transition={{ duration: 0.4 }}>
       <div className="page-header">
-        <h1>Sector &amp; Stock Intelligence</h1>
-        <p>Portfolio distribution combined with real stock benchmarks computed from 14 CSV market feeds</p>
+        <h1>Industry Market Trends</h1>
+        <p>Your idea portfolio overview paired with real performance from 14 public market leaders</p>
       </div>
 
       {/* KPI Strip */}
       <div className="stat-grid" style={{ marginBottom: '2rem' }}>
         <div className="workspace-surface">
-          <div style={{ fontSize: '0.76rem', color: 'var(--text-muted)', textTransform: 'uppercase' }}>Market Health Index</div>
-          <div style={{ fontSize: '2rem', fontWeight: 800, color: '#10b981' }}>{market?.overall_health ?? '—'}/100</div>
-          <div style={{ fontSize: '0.78rem', color: '#94a3b8' }}>Across {market?.total_tickers ?? 14} tracked tickers</div>
+          <div style={{ fontSize: '0.76rem', color: 'var(--text-muted)', textTransform: 'uppercase' }}>Overall Market Health</div>
+          <div className="tabular-nums" style={{ fontSize: '2rem', fontWeight: 800, color: '#10b981' }}>{market?.overall_health ?? '—'}/100</div>
+          <div style={{ fontSize: '0.78rem', color: '#94a3b8' }}>Across {market?.total_tickers ?? 14} tracked companies</div>
         </div>
         <div className="workspace-surface">
-          <div style={{ fontSize: '0.76rem', color: 'var(--text-muted)', textTransform: 'uppercase' }}>Global Sectors Mapped</div>
-          <div style={{ fontSize: '2rem', fontWeight: 800, color: '#38bdf8' }}>{market?.total_global_sectors ?? 26}</div>
-          <div style={{ fontSize: '0.78rem', color: '#94a3b8' }}>Auto-detected on idea submission</div>
+          <div style={{ fontSize: '0.76rem', color: 'var(--text-muted)', textTransform: 'uppercase' }}>Supported Industries</div>
+          <div className="tabular-nums" style={{ fontSize: '2rem', fontWeight: 800, color: '#38bdf8' }}>{market?.total_global_sectors ?? 26}</div>
+          <div style={{ fontSize: '0.78rem', color: '#94a3b8' }}>Automatically matched to your ideas</div>
         </div>
         <div className="workspace-surface">
-          <div style={{ fontSize: '0.76rem', color: 'var(--text-muted)', textTransform: 'uppercase' }}>Evaluated Portfolio</div>
-          <div style={{ fontSize: '2rem', fontWeight: 800, color: '#f8fafc' }}>{data?.total_ideas ?? 0}</div>
-          <div style={{ fontSize: '0.78rem', color: '#94a3b8' }}>Avg Score: {data?.average_score ?? 0}/10</div>
+          <div style={{ fontSize: '0.76rem', color: 'var(--text-muted)', textTransform: 'uppercase' }}>Saved Ideas</div>
+          <div className="tabular-nums" style={{ fontSize: '2rem', fontWeight: 800, color: '#f8fafc' }}>{data?.total_ideas ?? 0}</div>
+          <div style={{ fontSize: '0.78rem', color: '#94a3b8' }}>Average Score: {data?.average_score ?? 0}/10</div>
         </div>
       </div>
 
       {/* Tracked Sector Health Table */}
       {sectors.length > 0 && (
         <div className="workspace-surface" style={{ marginBottom: '2rem', overflowX: 'auto' }}>
-          <h2 style={{ fontSize: '1.1rem', fontWeight: 700, marginBottom: '1rem' }}>Tracked Market Sectors (CSV Telemetry)</h2>
+          <h2 style={{ fontSize: '1.1rem', fontWeight: 700, marginBottom: '1rem' }}>Industry Health Breakdown</h2>
           <table className="data-table">
             <caption className="visually-hidden">Market sector health and return metrics</caption>
             <thead>
               <tr>
                 <th scope="col">Sector</th>
-                <th scope="col">Tickers</th>
+                <th scope="col">Tracked Companies</th>
                 <th scope="col">Health Score</th>
                 <th scope="col">Recent Growth</th>
-                <th scope="col">Volatility</th>
-                <th scope="col">Sharpe</th>
+                <th scope="col">Price Swings</th>
+                <th scope="col">Stability Score</th>
               </tr>
             </thead>
             <tbody>
@@ -169,7 +169,7 @@ function Insights() {
       {/* Top Stock Performers */}
       {topPerformers.length > 0 && (
         <div className="workspace-surface" style={{ marginBottom: '2rem' }}>
-          <h2 style={{ fontSize: '1.1rem', fontWeight: 700, marginBottom: '1rem' }}>Top Benchmark Tickers</h2>
+          <h2 style={{ fontSize: '1.1rem', fontWeight: 700, marginBottom: '1rem' }}>Top Industry Leaders</h2>
           <div className="workspace-grid-3">
             {topPerformers.map((t) => (
               <div key={t.ticker} style={{ padding: '1rem', borderRadius: '12px', background: 'rgba(255,255,255,0.03)', border: '1px solid rgba(255,255,255,0.06)' }}>

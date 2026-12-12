@@ -9,3 +9,5 @@ db.sqlite3
 *.sqlite
 instance/
 backend/data/user_feedback_data.csv
+backend/data/runtime_llm_config.json
+backend/data/custom_datasets/

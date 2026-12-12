@@ -12,46 +12,46 @@ import {
   IconActivity,
 } from '../components/Icons';
 
-const ENGINE_SPECS = [
-  { value: '66,368', label: 'Startups in ML Dataset', sub: 'HistGradientBoostingClassifier' },
-  { value: '0.7536', label: 'Validation ROC-AUC', sub: 'TF-IDF + Funding Rounds' },
-  { value: '7', label: 'Scoring Dimensions', sub: '0–10 Weighted Evaluation' },
-  { value: '14', label: 'Tracked Market Stocks', sub: 'CSV Daily Market Feeds' },
-  { value: 'Gemini 3.6', label: 'Audit & Copilot Engine', sub: 'Cross-Verification & JSON' },
+const PLATFORM_HIGHLIGHTS = [
+  { value: '66,368', label: 'Real Startup Benchmarks', sub: 'Historical funding & outcomes' },
+  { value: '7 Checks', label: 'Idea Strength Factors', sub: 'Clarity, demand, timing & moat' },
+  { value: '14 Leaders', label: 'Tracked Market Stocks', sub: 'Real industry health scores' },
+  { value: '25+ Sectors', label: 'Global Industry Coverage', sub: 'Automatic industry matching' },
+  { value: 'AI Advisor', label: 'Personal Strategy Chat', sub: 'Strengths, risks & action plan' },
 ];
 
-const RELATIONAL_NODES = [
+const WORKFLOW_STEPS = [
   {
-    step: '01 · Entity',
+    step: 'Step 01',
     icon: <IconSpark size={18} />,
-    title: 'Idea & Keyword Graph',
-    detail: 'Persists startup concepts in SQLite, ranks domain keywords, auto-detects sector fit, and links related ideas in your registry.',
+    title: 'Describe Your Idea',
+    detail: 'Write a short summary of your business idea, who it helps, and how you plan to earn revenue.',
     to: '/submit',
-    cta: 'Validate Idea',
+    cta: 'Validate Your Idea',
   },
   {
-    step: '02 · Scoring',
+    step: 'Step 02',
     icon: <IconTarget size={18} />,
-    title: '7-Dimension + Market Scorer',
-    detail: 'Evaluates Keyword Diversity, Depth, Market Signals, Innovation, Feasibility, Sector Alignment, and Stock Trend Bonus.',
+    title: 'Get a 7-Point Score',
+    detail: 'See clear ratings across market demand, uniqueness, clarity, execution readiness, and industry timing.',
     to: '/analysis',
-    cta: 'Open 7D Overview',
+    cta: 'View Sample Report',
   },
   {
-    step: '03 · Benchmarks',
+    step: 'Step 03',
     icon: <IconLayers size={18} />,
-    title: '66k Startup ML Benchmarks',
-    detail: 'Predicts success probability, funding quartiles (P25–P90), valuation histogram, and successful vs. closed precedents.',
+    title: 'Compare 66,000+ Startups',
+    detail: 'Discover typical funding ranges, real success stories, and common pitfalls in your industry.',
     to: '/comparables',
-    cta: 'Explore 66k Comps',
+    cta: 'See Similar Startups',
   },
   {
-    step: '04 · Verification',
+    step: 'Step 04',
     icon: <IconShieldCheck size={18} />,
-    title: 'Gemini 3.6 Audit & Copilot',
-    detail: 'Cross-verifies ML statistics against execution reality, reconciles risks, and powers grounded Venture Copilot chat.',
-    to: '/audit',
-    cta: 'Inspect Audit Hub',
+    title: 'Verify & Chat With AI',
+    detail: 'Review a reality check on your numbers and ask your AI Advisor for pitch or launch strategies.',
+    to: '/copilot',
+    cta: 'Ask AI Advisor',
   },
 ];
 
@@ -69,9 +69,9 @@ const FALLBACK_MARKET = {
     Media: { avg_recent_growth: -12.5, health_score: 42.8, avg_volatility: 38.9, tickers: ['NFLX', 'SONY', 'PARA', 'WBD'] },
   },
   global_sectors: [
-    { name: 'AI/ML' }, { name: 'SaaS' }, { name: 'FinTech' }, { name: 'HealthTech' },
-    { name: 'Cybersecurity' }, { name: 'EdTech' }, { name: 'GreenTech' }, { name: 'FoodTech' },
-    { name: 'E-Commerce' }, { name: 'PropTech' }, { name: 'BioTech' }, { name: 'Logistics' },
+    { name: 'AI & Automation' }, { name: 'Software (SaaS)' }, { name: 'FinTech' }, { name: 'HealthTech' },
+    { name: 'Cybersecurity' }, { name: 'EdTech' }, { name: 'Clean Energy' }, { name: 'FoodTech' },
+    { name: 'E-Commerce' }, { name: 'Real Estate Tech' }, { name: 'BioTech' }, { name: 'Logistics' },
   ],
 };
 
@@ -80,7 +80,7 @@ function MarketPulse({ marketData, loading }) {
     return (
       <div className="market-pulse-loading" role="status">
         <div className="pulse-dot" />
-        <span>Loading live market intelligence...</span>
+        <span>Loading industry market trends...</span>
       </div>
     );
   }
@@ -115,12 +115,12 @@ function MarketPulse({ marketData, loading }) {
           </svg>
           <div className="health-value tabular-nums">{marketData?.overall_health ?? 0}</div>
         </div>
-        <div className="health-label">Market Health Index</div>
+        <div className="health-label">Overall Market Health</div>
         <div className="health-sub tabular-nums">
-          {marketData?.total_tickers || 14} stocks · {marketData?.total_tracked_sectors || sectorEntries.length} tracked sectors
+          {marketData?.total_tickers || 14} industry leaders · {marketData?.total_tracked_sectors || sectorEntries.length} sectors
         </div>
         <Link to="/insights" className="btn btn-secondary" style={{ marginTop: '1rem', padding: '0.5rem 1rem', fontSize: '0.82rem' }}>
-          Open Sector Intel
+          Explore Market Trends
         </Link>
       </div>
 
@@ -148,8 +148,8 @@ function MarketPulse({ marketData, loading }) {
               />
             </div>
             <div className="sector-bar-meta tabular-nums">
-              <span>Tickers: {data.tickers?.join(', ')}</span>
-              <span>Health: {data.health_score}/100</span>
+              <span>Tracked Companies: {data.tickers?.join(', ')}</span>
+              <span>Health Score: {data.health_score}/100</span>
             </div>
           </div>
         ))}
@@ -193,7 +193,7 @@ function Landing() {
 
   return (
     <div className="landing-page">
-      {/* ── Product Hero + Live Relational Preview ── */}
+      {/* ── Hero Section ── */}
       <section className="hero-section">
         <motion.div
           className="hero-content"
@@ -203,23 +203,23 @@ function Landing() {
         >
           <span className="hero-badge">
             <IconSpark size={14} />
-            <span>IdeaScope · AI Startup Idea Validator &amp; Venture Intelligence</span>
+            <span>IdeaScope · Startup Idea Validator &amp; Market Guide</span>
           </span>
 
           <h1 className="hero-title">
-            Relational Venture Intelligence{' '}
-            <span className="gradient-text">From Concept to Proof</span>
+            Turn Your Startup Idea Into{' '}
+            <span className="gradient-text">Clear, Data-Backed Decisions</span>
           </h1>
 
           <p className="hero-subtitle">
-            Evaluate startup ideas against a <strong>HistGradientBoosting</strong> model trained on{' '}
-            <strong>66,368 startups</strong>, <strong>14 tracked market stocks</strong>, a{' '}
-            <strong>7-dimension scorer</strong>, and <strong>Google Gemini 3.6 Flash</strong> cross-verification.
+            Find out how strong your business concept is before you build. IdeaScope checks your idea across{' '}
+            <strong>7 key business factors</strong>, compares it with <strong>66,000+ real startups</strong>, tracks{' '}
+            <strong>real industry market health</strong>, and gives you a step-by-step launch plan.
           </p>
 
           <form onSubmit={handleQuickLaunch} style={{ display: 'flex', gap: '0.75rem', flexWrap: 'wrap', marginBottom: '1.25rem' }}>
             <label htmlFor="landing-quick-idea" className="visually-hidden">
-              Enter a startup idea to validate
+              Describe your startup idea
             </label>
             <input
               id="landing-quick-idea"
@@ -227,11 +227,11 @@ function Landing() {
               className="input"
               value={quickIdea}
               onChange={(e) => setQuickIdea(e.target.value)}
-              placeholder="e.g. AI compliance copilot for automated fintech audits..."
+              placeholder="e.g. A subscription fitness coaching app for busy parents..."
               style={{ flex: '1 1 280px', minHeight: '48px' }}
             />
             <button type="submit" className="btn btn-primary" style={{ minHeight: '48px', whiteSpace: 'nowrap' }}>
-              <span>Analyze Idea</span>
+              <span>Check My Idea</span>
               <IconArrowRight size={16} />
             </button>
           </form>
@@ -241,12 +241,12 @@ function Landing() {
               Open Portfolio Dashboard
             </Link>
             <Link to="/analysis" className="btn btn-secondary">
-              Inspect Sample Workspace
+              See Sample Report
             </Link>
           </div>
         </motion.div>
 
-        {/* Live Relational Graph Preview Card */}
+        {/* Live Idea Evaluation Snapshot Card */}
         <motion.div
           initial={{ opacity: 0, y: 18 }}
           animate={{ opacity: 1, y: 0 }}
@@ -257,24 +257,24 @@ function Landing() {
           <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '1rem', paddingBottom: '0.85rem', borderBottom: '1px solid rgba(148, 163, 184, 0.14)' }}>
             <div>
               <div style={{ fontSize: '0.7rem', textTransform: 'uppercase', letterSpacing: '0.07em', color: '#38bdf8', fontWeight: 700 }}>
-                Live Evaluation Graph
+                Connected Report View
               </div>
               <div style={{ fontSize: '1.05rem', fontWeight: 700, color: '#f8fafc' }}>
-                IdeaScope Relational Workspace
+                Everything Linked to Your Idea
               </div>
             </div>
             <span className="rel-pill rel-pill-ml">
-              {portfolioStats?.total_ideas != null ? `${portfolioStats.total_ideas} Saved Ideas` : 'SQLite + ML + Gemini'}
+              {portfolioStats?.total_ideas != null ? `${portfolioStats.total_ideas} Saved Ideas` : 'Instant Report'}
             </span>
           </div>
 
           <div style={{ display: 'flex', flexDirection: 'column', gap: '0.75rem' }}>
             <div style={{ padding: '0.85rem 1rem', borderRadius: '10px', background: 'rgba(59, 130, 246, 0.09)', border: '1px solid rgba(59, 130, 246, 0.26)' }}>
               <div style={{ fontSize: '0.7rem', color: '#60a5fa', fontWeight: 700, letterSpacing: '0.05em', marginBottom: '0.2rem' }}>
-                IDEA ENTITY
+                YOUR IDEA PROFILE
               </div>
               <div style={{ fontSize: '0.86rem', color: '#e2e8f0' }}>
-                Description → Keyword Ranker → Auto-Detected Sector → Related DB Ideas
+                Automatic industry detection, key strengths, risks, and similar ideas in your workspace
               </div>
             </div>
 
@@ -282,35 +282,35 @@ function Landing() {
               <div style={{ padding: '0.85rem', borderRadius: '10px', background: 'rgba(16, 185, 129, 0.08)', border: '1px solid rgba(16, 185, 129, 0.25)' }}>
                 <div style={{ display: 'flex', alignItems: 'center', gap: '0.35rem', fontSize: '0.7rem', color: '#34d399', fontWeight: 700, marginBottom: '0.2rem' }}>
                   <IconTarget size={13} />
-                  <span>7D SCORER</span>
+                  <span>IDEA SCORE</span>
                 </div>
                 <div className="tabular-nums" style={{ fontSize: '1.25rem', fontWeight: 800, color: '#f8fafc' }}>
-                  {portfolioStats?.average_score ? `${portfolioStats.average_score}/10 Avg` : '0–10 Scale'}
+                  {portfolioStats?.average_score ? `${portfolioStats.average_score}/10 Avg` : '0–10 Rating'}
                 </div>
-                <div style={{ fontSize: '0.75rem', color: '#94a3b8' }}>Market &amp; Innovation weights</div>
+                <div style={{ fontSize: '0.75rem', color: '#94a3b8' }}>7 business readiness checks</div>
               </div>
 
               <div style={{ padding: '0.85rem', borderRadius: '10px', background: 'rgba(6, 182, 212, 0.08)', border: '1px solid rgba(6, 182, 212, 0.25)' }}>
                 <div style={{ display: 'flex', alignItems: 'center', gap: '0.35rem', fontSize: '0.7rem', color: '#22d3ee', fontWeight: 700, marginBottom: '0.2rem' }}>
                   <IconTrendingUp size={13} />
-                  <span>66K ML ENGINE</span>
+                  <span>SUCCESS OUTLOOK</span>
                 </div>
-                <div className="tabular-nums" style={{ fontSize: '1.25rem', fontWeight: 800, color: '#f8fafc' }}>ROC-AUC 0.754</div>
-                <div style={{ fontSize: '0.75rem', color: '#94a3b8' }}>Quartiles + Comps</div>
+                <div className="tabular-nums" style={{ fontSize: '1.25rem', fontWeight: 800, color: '#f8fafc' }}>66,000+ Peers</div>
+                <div style={{ fontSize: '0.75rem', color: '#94a3b8' }}>Real funding &amp; survival trends</div>
               </div>
             </div>
 
             <div style={{ padding: '0.85rem 1rem', borderRadius: '10px', background: 'rgba(139, 92, 246, 0.08)', border: '1px solid rgba(139, 92, 246, 0.25)', display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: '0.5rem', flexWrap: 'wrap' }}>
               <div>
                 <div style={{ fontSize: '0.7rem', color: '#a78bfa', fontWeight: 700, letterSpacing: '0.05em' }}>
-                  GEMINI 3.6 FLASH AUDIT &amp; COPILOT
+                  AI STARTUP ADVISOR
                 </div>
                 <div style={{ fontSize: '0.82rem', color: '#cbd5e1' }}>
-                  Reconciles ML probability with execution reality
+                  Ask questions, refine your pitch, and explore next steps
                 </div>
               </div>
               <Link to="/copilot" style={{ fontSize: '0.78rem', fontWeight: 700, color: '#38bdf8', display: 'inline-flex', alignItems: 'center', gap: '0.25rem' }}>
-                <span>Open Copilot</span>
+                <span>Ask Advisor</span>
                 <IconArrowRight size={13} />
               </Link>
             </div>
@@ -318,33 +318,33 @@ function Landing() {
         </motion.div>
       </section>
 
-      {/* ── Verified Engine Metrics Strip ── */}
-      <section className="product-section" aria-label="Platform specifications">
+      {/* ── What IdeaScope Includes ── */}
+      <section className="product-section" aria-label="Platform highlights">
         <div className="stats-inner">
-          {ENGINE_SPECS.map((spec) => (
-            <div key={spec.label} className="stat-item-enhanced">
-              <div className="stat-value-enhanced tabular-nums" style={{ fontSize: '1.7rem' }}>{spec.value}</div>
-              <div className="stat-label-enhanced">{spec.label}</div>
-              <div style={{ fontSize: '0.72rem', color: '#64748b', marginTop: '0.25rem' }}>{spec.sub}</div>
+          {PLATFORM_HIGHLIGHTS.map((item) => (
+            <div key={item.label} className="stat-item-enhanced">
+              <div className="stat-value-enhanced tabular-nums" style={{ fontSize: '1.65rem' }}>{item.value}</div>
+              <div className="stat-label-enhanced">{item.label}</div>
+              <div style={{ fontSize: '0.72rem', color: '#64748b', marginTop: '0.25rem' }}>{item.sub}</div>
             </div>
           ))}
         </div>
       </section>
 
-      {/* ── Relational Architecture Pipeline ── */}
-      <section id="architecture" className="product-section">
+      {/* ── How It Works ── */}
+      <section id="how-it-works" className="product-section">
         <div style={{ marginBottom: '1.75rem' }}>
-          <span className="section-badge">Relational Architecture</span>
+          <span className="section-badge">How It Works</span>
           <h2 style={{ fontSize: '1.8rem', fontWeight: 800, color: '#f8fafc', marginBottom: '0.45rem' }}>
-            Every Idea Connects Across Four Analytical Views
+            From Idea to Action Plan in Four Simple Steps
           </h2>
           <p style={{ color: '#94a3b8', maxWidth: '680px', fontSize: '0.94rem' }}>
-            Select any idea in your SQLite registry and inspect its synchronized scores, ML cohort benchmarks, Gemini audit, and strategic copilot.
+            Every saved idea connects your score, real startup comparisons, market health, and AI advice in one organized workspace.
           </p>
         </div>
 
         <div className="pipeline-grid">
-          {RELATIONAL_NODES.map((node) => (
+          {WORKFLOW_STEPS.map((node) => (
             <div key={node.step} className="pipeline-node">
               <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
                 <span className="pipeline-step-tag">{node.step}</span>
@@ -361,19 +361,62 @@ function Landing() {
         </div>
       </section>
 
+      {/* ── Bring Your Own Data & AI Key ── */}
+      <section id="datasets" className="product-section">
+        <div className="workspace-grid-2">
+          <div className="workspace-surface" style={{ borderColor: 'rgba(56, 189, 248, 0.25)', display: 'flex', flexDirection: 'column', gap: '0.75rem' }}>
+            <span className="pipeline-step-tag">Your Own Data</span>
+            <h2 style={{ fontSize: '1.35rem', fontWeight: 800, color: '#f8fafc', margin: 0 }}>
+              Upload Your Startup Records &amp; Refresh Predictions
+            </h2>
+            <p style={{ fontSize: '0.88rem', color: '#94a3b8', lineHeight: 1.6, margin: 0, flex: 1 }}>
+              Browse the built-in 66,000+ startup records, upload your own industry spreadsheets, record real business outcomes, and update IdeaScope&apos;s prediction engine anytime.
+            </p>
+            <div style={{ display: 'flex', gap: '0.65rem', flexWrap: 'wrap', marginTop: '0.35rem' }}>
+              <Link to="/datasets" className="btn btn-primary" style={{ padding: '0.55rem 1.1rem', fontSize: '0.84rem' }}>
+                Manage Your Datasets
+              </Link>
+              <Link to="/comparables" className="btn btn-secondary" style={{ padding: '0.55rem 1.1rem', fontSize: '0.84rem' }}>
+                View Similar Startups
+              </Link>
+            </div>
+          </div>
+
+          <div className="workspace-surface" style={{ borderColor: 'rgba(16, 185, 129, 0.25)', display: 'flex', flexDirection: 'column', gap: '0.75rem' }}>
+            <span className="pipeline-step-tag" style={{ background: 'rgba(16, 185, 129, 0.14)', color: '#34d399', borderColor: 'rgba(16, 185, 129, 0.3)' }}>
+              Your AI Key
+            </span>
+            <h2 style={{ fontSize: '1.35rem', fontWeight: 800, color: '#f8fafc', margin: 0 }}>
+              Connect Your Preferred AI Assistant Key
+            </h2>
+            <p style={{ fontSize: '0.88rem', color: '#94a3b8', lineHeight: 1.6, margin: 0, flex: 1 }}>
+              Enter your own Google Gemini or OpenAI key in seconds, test the connection, and get personalized reports and advice backed by your stored startup data.
+            </p>
+            <div style={{ display: 'flex', gap: '0.65rem', flexWrap: 'wrap', marginTop: '0.35rem' }}>
+              <Link to="/settings" className="btn btn-primary" style={{ padding: '0.55rem 1.1rem', fontSize: '0.84rem' }}>
+                Set Up AI Key
+              </Link>
+              <Link to="/copilot" className="btn btn-secondary" style={{ padding: '0.55rem 1.1rem', fontSize: '0.84rem' }}>
+                Open AI Advisor
+              </Link>
+            </div>
+          </div>
+        </div>
+      </section>
+
       {/* ── Live Market Intelligence ── */}
       <section id="market" className="product-section">
         <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-end', flexWrap: 'wrap', gap: '1rem', marginBottom: '1.75rem' }}>
           <div>
             <span className="section-badge pulse-badge">
               <IconActivity size={14} />
-              <span>Live Market Intelligence</span>
+              <span>Live Market Trends</span>
             </span>
             <h2 style={{ fontSize: '1.8rem', fontWeight: 800, color: '#f8fafc', marginBottom: '0.35rem' }}>
-              Real Sector Benchmarks From Tracked Market Feeds
+              Real Industry Health Across Major Sectors
             </h2>
             <p style={{ color: '#94a3b8', fontSize: '0.92rem', maxWidth: '640px' }}>
-              Computed directly from CSV price history for 14 public benchmarks and mapped across {globalSectors.length} global startup sectors.
+              See which sectors have the strongest growth right now based on 14 leading public companies and {globalSectors.length} startup categories.
             </p>
           </div>
         </div>
@@ -397,38 +440,39 @@ function Landing() {
               <span className="logo-text">Idea<span className="gradient-text">Scope</span></span>
             </div>
             <p className="footer-tagline">
-              AI Startup Idea Validator &amp; Venture Intelligence — built on Python, Flask, SQLite, React, Scikit-Learn &amp; Google Gemini.
+              Startup Idea Validator &amp; Market Guide — helping founders test ideas, compare real startup outcomes, and build smarter launch plans.
             </p>
           </div>
 
           <div className="footer-links-group">
             <h4>Workspace</h4>
-            <Link to="/dashboard">Portfolio Dashboard</Link>
-            <Link to="/submit">Validate Idea</Link>
-            <Link to="/analysis">Idea Overview</Link>
-            <Link to="/history">Idea Registry</Link>
+            <Link to="/dashboard">Dashboard</Link>
+            <Link to="/submit">Validate New Idea</Link>
+            <Link to="/analysis">Full Overview</Link>
+            <Link to="/history">Saved Ideas</Link>
           </div>
 
           <div className="footer-links-group">
-            <h4>Engines</h4>
-            <Link to="/powerbi">ML &amp; Market Visuals</Link>
-            <Link to="/audit">Gemini 3.6 Audit</Link>
-            <Link to="/comparables">66k Startup Comps</Link>
-            <Link to="/copilot">AI Copilot Studio</Link>
+            <h4>Insights &amp; Advice</h4>
+            <Link to="/powerbi">Charts &amp; Forecasts</Link>
+            <Link to="/audit">AI Verification</Link>
+            <Link to="/comparables">Similar Startups</Link>
+            <Link to="/copilot">AI Advisor</Link>
           </div>
 
           <div className="footer-links-group">
-            <h4>Project</h4>
+            <h4>Data &amp; Setup</h4>
+            <Link to="/datasets">Your Datasets</Link>
+            <Link to="/settings">AI Key Setup</Link>
+            <Link to="/insights">Market Trends</Link>
             <a href="https://github.com/mShubham1306/idea_os" target="_blank" rel="noreferrer">
-              GitHub (idea_os)
+              Project Repository
             </a>
-            <Link to="/insights">Sector &amp; Stock Intel</Link>
-            <Link to="/settings">Engine &amp; Settings</Link>
           </div>
         </div>
 
         <div className="footer-bottom">
-          <p>IdeaScope · Powered by mShubham1306/idea_os</p>
+          <p>IdeaScope · Startup Idea Validator &amp; Market Guide</p>
         </div>
       </footer>
     </div>

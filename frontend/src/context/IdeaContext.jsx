@@ -58,7 +58,7 @@ export const DEFAULT_DEMO_IDEA = {
     market_trend: { icon: '📈', title: 'Market Trend Bonus', what: 'Momentum bonus from tracked stock performance.' },
   },
   improvement_tips: [
-    'Specify target unit economics (CAC, payback period, and kiosk capex) to strengthen market signals.',
+    'Include expected customer acquisition costs, payback time, and kiosk setup costs to make your plan stronger.',
     'Outline a 2-location pilot timeline before scaling franchise licensing.',
   ],
   detailed_analysis: {
@@ -68,27 +68,27 @@ export const DEFAULT_DEMO_IDEA = {
     risk_level: 'Medium',
     idea_clarity: 'High',
     target_audience: 'Urban youth, commuters, and hygiene-conscious quick-service diners',
-    monetization: 'Direct QSR unit sales, franchise licensing fees, and central ingredient supply',
-    competitive_advantage: 'Automated hygienic dispensing hardware and standardized central commissary',
+    monetization: 'Direct kiosk sales, franchise licensing fees, and central ingredient supply',
+    competitive_advantage: 'Automated hygienic dispensing hardware and standardized central kitchen supply',
     strengths: [
-      'Large recurring daily demand with strong unit gross margins (65–75%)',
+      'Large recurring daily demand with strong per-cup margins (65–75%)',
       'Automated dispensing directly solves hygiene trust barriers',
       'Repeatable kiosk footprint suited for franchise expansion',
     ],
     weaknesses: [
-      'Upfront hardware fabrication and prime retail leasing capex',
-      'Quality consistency across franchised units requires strict SOP enforcement',
-      'Price competition from low-overhead unorganized vendors',
+      'Upfront kiosk build and prime retail leasing setup costs',
+      'Maintaining consistent taste across franchise locations requires clear operating checklists',
+      'Price competition from low-overhead street vendors',
     ],
     recommendations: [
       'Pilot 2 modular kiosks in high-footfall transit/campus hubs before franchising',
       'Use revenue-share kiosk leases to minimize fixed rent exposure',
-      'Centralize spice & base production in a single commissary for margin control',
+      'Centralize spice & base production in a single kitchen for consistent quality',
     ],
   },
   ml_prediction: {
     ml_success_probability: 64.2,
-    risk_index: 'Moderate Risk (Standard Startup Curve)',
+    risk_index: 'Moderate Risk (Typical Growth Curve)',
     matched_sector: 'FoodTech',
     sector_success_rate: 51.4,
     sector_sample_size: 2150,
@@ -119,11 +119,11 @@ export const DEFAULT_DEMO_IDEA = {
       ],
     },
     driving_factors: {
-      positives: ['Strong category density in FoodTech & QSR retail', 'Automation improves labor leverage'],
-      cautions: ['Early retail capex requires disciplined payback periods'],
+      positives: ['Strong demand in quick-service food brands', 'Automation helps keep staffing costs predictable'],
+      cautions: ['Upfront kiosk setup costs require careful payback planning'],
     },
     model_info: {
-      algorithm: 'HistGradientBoostingClassifier',
+      algorithm: 'Startup Pattern Engine',
       dataset_records: 66368,
       validation_roc_auc: 0.7536,
       validation_accuracy: 68.88,
@@ -134,11 +134,11 @@ export const DEFAULT_DEMO_IDEA = {
     accuracy_confidence: 91,
     statistical_alignment: 'High',
     audit_summary:
-      'The 64.2% ML probability aligns with high consumer appetite balanced against physical retail expansion hurdles. Automation materially strengthens gross margin resilience.',
+      'The 64.2% success outlook matches strong everyday customer demand balanced against the cost of expanding physical kiosks. Automation helps protect your margins.',
     reconciliation_notes: [
-      'Retail food models face early capex strain but reach cash-flow positive unit economics quickly when footfall is validated',
-      'Automated dispensing mitigates labor turnover and health compliance risks',
-      'Consistent flavor localization and supply chain QA drive multi-city retention',
+      'Retail food models face early setup costs but reach steady store profits quickly once daily footfall is proven',
+      'Automated dispensing reduces staff turnover and food safety risks',
+      'Consistent local flavors and reliable ingredient supply help retain repeat buyers across cities',
     ],
     actionable_enhancements: [
       'Structure prime kiosk locations on revenue-share leases rather than high fixed rent',
