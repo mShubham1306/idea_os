@@ -1,5 +1,6 @@
 import React from 'react';
 import { Link, useLocation } from 'react-router-dom';
+import { BrandLogo, IconArrowRight } from './Icons';
 import '../styles/navbar.css';
 
 function Navbar() {
@@ -10,8 +11,10 @@ function Navbar() {
     <header>
       <nav className="navbar" aria-label="Primary">
         <Link to="/" className="navbar-brand">
-          <span className="brand-icon" aria-hidden="true">IO</span>
-          <span className="brand-name">Idea_OS</span>
+          <span className="brand-icon">
+            <BrandLogo size={18} />
+          </span>
+          <span className="brand-name">IdeaScope</span>
         </Link>
 
         <div className="nav-links">
@@ -32,7 +35,8 @@ function Navbar() {
             GitHub
           </a>
           <Link to="/submit" className="nav-btn nav-btn-primary">
-            Validate Idea
+            <span>Validate Idea</span>
+            <IconArrowRight size={14} />
           </Link>
         </div>
       </nav>

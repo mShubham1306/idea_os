@@ -38,7 +38,7 @@ export default function SettingsPage() {
     >
       <div style={{ marginBottom: '1.75rem', paddingBottom: '1rem', borderBottom: '1px solid rgba(255, 255, 255, 0.08)' }}>
         <h1 style={{ fontSize: '1.75rem', fontWeight: 800, color: '#f8fafc', margin: '0 0 0.35rem 0' }}>
-          Idea_OS Engine &amp; System Settings
+          IdeaScope Engine &amp; System Settings
         </h1>
         <p style={{ color: '#94a3b8', fontSize: '0.9rem', margin: 0 }}>
           Live backend telemetry, Gemini 3.6 Flash runtime specs, Scikit-Learn model metadata, and session cache controls.

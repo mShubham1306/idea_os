@@ -2,41 +2,54 @@ import React, { useState, useEffect } from 'react';
 import { motion } from 'framer-motion';
 import { Link, useNavigate } from 'react-router-dom';
 import { getMarketSummary, getDashboardInsights } from '../services/api';
+import {
+  IconArrowRight,
+  IconSpark,
+  IconTarget,
+  IconTrendingUp,
+  IconShieldCheck,
+  IconLayers,
+  IconActivity,
+} from '../components/Icons';
 
 const ENGINE_SPECS = [
   { value: '66,368', label: 'Startups in ML Dataset', sub: 'HistGradientBoostingClassifier' },
   { value: '0.7536', label: 'Validation ROC-AUC', sub: 'TF-IDF + Funding Rounds' },
-  { value: '7', label: 'Heuristic Dimensions', sub: '0–10 Weighted Evaluation' },
+  { value: '7', label: 'Scoring Dimensions', sub: '0–10 Weighted Evaluation' },
   { value: '14', label: 'Tracked Market Stocks', sub: 'CSV Daily Market Feeds' },
   { value: 'Gemini 3.6', label: 'Audit & Copilot Engine', sub: 'Cross-Verification & JSON' },
 ];
 
 const RELATIONAL_NODES = [
   {
-    step: 'Entity 01',
+    step: '01 · Entity',
+    icon: <IconSpark size={18} />,
     title: 'Idea & Keyword Graph',
-    detail: 'Stores startup concepts in SQLite, extracts ranked keywords, detects sector fit, and links related ideas in your registry.',
+    detail: 'Persists startup concepts in SQLite, ranks domain keywords, auto-detects sector fit, and links related ideas in your registry.',
     to: '/submit',
     cta: 'Validate Idea',
   },
   {
-    step: 'Entity 02',
+    step: '02 · Scoring',
+    icon: <IconTarget size={18} />,
     title: '7-Dimension + Market Scorer',
     detail: 'Evaluates Keyword Diversity, Depth, Market Signals, Innovation, Feasibility, Sector Alignment, and Stock Trend Bonus.',
     to: '/analysis',
     cta: 'Open 7D Overview',
   },
   {
-    step: 'Entity 03',
+    step: '03 · Benchmarks',
+    icon: <IconLayers size={18} />,
     title: '66k Startup ML Benchmarks',
-    detail: 'Predicts success probability, funding quartiles (P25–P90), valuation histogram, and successful vs. closed comparables.',
+    detail: 'Predicts success probability, funding quartiles (P25–P90), valuation histogram, and successful vs. closed precedents.',
     to: '/comparables',
     cta: 'Explore 66k Comps',
   },
   {
-    step: 'Entity 04',
+    step: '04 · Verification',
+    icon: <IconShieldCheck size={18} />,
     title: 'Gemini 3.6 Audit & Copilot',
-    detail: 'Cross-verifies ML statistics against qualitative execution reality, reconciles risks, and powers grounded Venture Copilot chat.',
+    detail: 'Cross-verifies ML statistics against execution reality, reconciles risks, and powers grounded Venture Copilot chat.',
     to: '/audit',
     cta: 'Inspect Audit Hub',
   },
@@ -100,10 +113,10 @@ function MarketPulse({ marketData, loading }) {
               style={{ transform: 'rotate(-90deg)', transformOrigin: 'center', transition: 'stroke-dashoffset 1s ease' }}
             />
           </svg>
-          <div className="health-value">{marketData?.overall_health ?? 0}</div>
+          <div className="health-value tabular-nums">{marketData?.overall_health ?? 0}</div>
         </div>
         <div className="health-label">Market Health Index</div>
-        <div className="health-sub">
+        <div className="health-sub tabular-nums">
           {marketData?.total_tickers || 14} stocks · {marketData?.total_tracked_sectors || sectorEntries.length} tracked sectors
         </div>
         <Link to="/insights" className="btn btn-secondary" style={{ marginTop: '1rem', padding: '0.5rem 1rem', fontSize: '0.82rem' }}>
@@ -116,8 +129,8 @@ function MarketPulse({ marketData, loading }) {
           <div key={name} className="sector-bar-item">
             <div className="sector-bar-header">
               <span className="sector-name">{name}</span>
-              <span className={`sector-growth ${data.avg_recent_growth >= 0 ? 'positive' : 'negative'}`}>
-                {data.avg_recent_growth >= 0 ? '↑' : '↓'} {Math.abs(data.avg_recent_growth || 0).toFixed(1)}%
+              <span className={`sector-growth tabular-nums ${data.avg_recent_growth >= 0 ? 'positive' : 'negative'}`}>
+                {data.avg_recent_growth >= 0 ? '+' : '-'}{Math.abs(data.avg_recent_growth || 0).toFixed(1)}%
               </span>
             </div>
             <div className="sector-bar-track">
@@ -134,7 +147,7 @@ function MarketPulse({ marketData, loading }) {
                 }}
               />
             </div>
-            <div className="sector-bar-meta">
+            <div className="sector-bar-meta tabular-nums">
               <span>Tickers: {data.tickers?.join(', ')}</span>
               <span>Health: {data.health_score}/100</span>
             </div>
@@ -180,33 +193,31 @@ function Landing() {
 
   return (
     <div className="landing-page">
-      <div className="orb orb-1" aria-hidden="true" />
-      <div className="orb orb-2" aria-hidden="true" />
-
-      {/* ── Product Hero + Interactive Relational Entry ── */}
+      {/* ── Product Hero + Live Relational Preview ── */}
       <section className="hero-section">
         <motion.div
           className="hero-content"
-          initial={{ opacity: 0, y: 24 }}
+          initial={{ opacity: 0, y: 18 }}
           animate={{ opacity: 1, y: 0 }}
-          transition={{ duration: 0.55 }}
+          transition={{ duration: 0.45 }}
         >
           <span className="hero-badge">
-            Idea_OS · AI Startup Idea Validator &amp; Analyzer
+            <IconSpark size={14} />
+            <span>IdeaScope · AI Startup Idea Validator &amp; Venture Intelligence</span>
           </span>
 
           <h1 className="hero-title">
-            Relational Startup Intelligence{' '}
-            <span className="gradient-text">From Pitch to Proof</span>
+            Relational Venture Intelligence{' '}
+            <span className="gradient-text">From Concept to Proof</span>
           </h1>
 
           <p className="hero-subtitle">
-            Evaluate startup concepts against a <strong>HistGradientBoosting</strong> model trained on{' '}
+            Evaluate startup ideas against a <strong>HistGradientBoosting</strong> model trained on{' '}
             <strong>66,368 startups</strong>, <strong>14 tracked market stocks</strong>, a{' '}
             <strong>7-dimension scorer</strong>, and <strong>Google Gemini 3.6 Flash</strong> cross-verification.
           </p>
 
-          <form onSubmit={handleQuickLaunch} style={{ display: 'flex', gap: '0.75rem', flexWrap: 'wrap', marginBottom: '1.5rem' }}>
+          <form onSubmit={handleQuickLaunch} style={{ display: 'flex', gap: '0.75rem', flexWrap: 'wrap', marginBottom: '1.25rem' }}>
             <label htmlFor="landing-quick-idea" className="visually-hidden">
               Enter a startup idea to validate
             </label>
@@ -220,7 +231,8 @@ function Landing() {
               style={{ flex: '1 1 280px', minHeight: '48px' }}
             />
             <button type="submit" className="btn btn-primary" style={{ minHeight: '48px', whiteSpace: 'nowrap' }}>
-              Analyze Idea →
+              <span>Analyze Idea</span>
+              <IconArrowRight size={16} />
             </button>
           </form>
 
@@ -236,19 +248,19 @@ function Landing() {
 
         {/* Live Relational Graph Preview Card */}
         <motion.div
-          initial={{ opacity: 0, y: 24 }}
+          initial={{ opacity: 0, y: 18 }}
           animate={{ opacity: 1, y: 0 }}
-          transition={{ duration: 0.6, delay: 0.12 }}
+          transition={{ duration: 0.5, delay: 0.1 }}
           className="workspace-surface"
-          style={{ border: '1px solid rgba(56, 189, 248, 0.25)', boxShadow: '0 20px 60px rgba(0,0,0,0.45)' }}
+          style={{ border: '1px solid rgba(56, 189, 248, 0.25)', boxShadow: '0 24px 64px rgba(0,0,0,0.5)' }}
         >
-          <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '1rem', paddingBottom: '0.75rem', borderBottom: '1px solid rgba(255,255,255,0.08)' }}>
+          <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '1rem', paddingBottom: '0.85rem', borderBottom: '1px solid rgba(148, 163, 184, 0.14)' }}>
             <div>
-              <div style={{ fontSize: '0.72rem', textTransform: 'uppercase', letterSpacing: '0.06em', color: '#38bdf8', fontWeight: 700 }}>
-                Live Relational Schema
+              <div style={{ fontSize: '0.7rem', textTransform: 'uppercase', letterSpacing: '0.07em', color: '#38bdf8', fontWeight: 700 }}>
+                Live Evaluation Graph
               </div>
               <div style={{ fontSize: '1.05rem', fontWeight: 700, color: '#f8fafc' }}>
-                Idea_OS Evaluation Graph
+                IdeaScope Relational Workspace
               </div>
             </div>
             <span className="rel-pill rel-pill-ml">
@@ -257,36 +269,49 @@ function Landing() {
           </div>
 
           <div style={{ display: 'flex', flexDirection: 'column', gap: '0.75rem' }}>
-            <div style={{ padding: '0.85rem 1rem', borderRadius: '10px', background: 'rgba(59, 130, 246, 0.1)', border: '1px solid rgba(59, 130, 246, 0.28)' }}>
-              <div style={{ fontSize: '0.75rem', color: '#60a5fa', fontWeight: 700 }}>IDEA ENTITY</div>
-              <div style={{ fontSize: '0.88rem', color: '#e2e8f0' }}>
+            <div style={{ padding: '0.85rem 1rem', borderRadius: '10px', background: 'rgba(59, 130, 246, 0.09)', border: '1px solid rgba(59, 130, 246, 0.26)' }}>
+              <div style={{ fontSize: '0.7rem', color: '#60a5fa', fontWeight: 700, letterSpacing: '0.05em', marginBottom: '0.2rem' }}>
+                IDEA ENTITY
+              </div>
+              <div style={{ fontSize: '0.86rem', color: '#e2e8f0' }}>
                 Description → Keyword Ranker → Auto-Detected Sector → Related DB Ideas
               </div>
             </div>
 
             <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '0.75rem' }}>
               <div style={{ padding: '0.85rem', borderRadius: '10px', background: 'rgba(16, 185, 129, 0.08)', border: '1px solid rgba(16, 185, 129, 0.25)' }}>
-                <div style={{ fontSize: '0.72rem', color: '#34d399', fontWeight: 700 }}>7D SCORER</div>
-                <div style={{ fontSize: '1.25rem', fontWeight: 800, color: '#f8fafc' }}>
+                <div style={{ display: 'flex', alignItems: 'center', gap: '0.35rem', fontSize: '0.7rem', color: '#34d399', fontWeight: 700, marginBottom: '0.2rem' }}>
+                  <IconTarget size={13} />
+                  <span>7D SCORER</span>
+                </div>
+                <div className="tabular-nums" style={{ fontSize: '1.25rem', fontWeight: 800, color: '#f8fafc' }}>
                   {portfolioStats?.average_score ? `${portfolioStats.average_score}/10 Avg` : '0–10 Scale'}
                 </div>
-                <div style={{ fontSize: '0.76rem', color: '#94a3b8' }}>Market &amp; Innovation weights</div>
+                <div style={{ fontSize: '0.75rem', color: '#94a3b8' }}>Market &amp; Innovation weights</div>
               </div>
 
               <div style={{ padding: '0.85rem', borderRadius: '10px', background: 'rgba(6, 182, 212, 0.08)', border: '1px solid rgba(6, 182, 212, 0.25)' }}>
-                <div style={{ fontSize: '0.72rem', color: '#22d3ee', fontWeight: 700 }}>66K ML ENGINE</div>
-                <div style={{ fontSize: '1.25rem', fontWeight: 800, color: '#f8fafc' }}>ROC-AUC 0.754</div>
-                <div style={{ fontSize: '0.76rem', color: '#94a3b8' }}>Quartiles + Comps</div>
+                <div style={{ display: 'flex', alignItems: 'center', gap: '0.35rem', fontSize: '0.7rem', color: '#22d3ee', fontWeight: 700, marginBottom: '0.2rem' }}>
+                  <IconTrendingUp size={13} />
+                  <span>66K ML ENGINE</span>
+                </div>
+                <div className="tabular-nums" style={{ fontSize: '1.25rem', fontWeight: 800, color: '#f8fafc' }}>ROC-AUC 0.754</div>
+                <div style={{ fontSize: '0.75rem', color: '#94a3b8' }}>Quartiles + Comps</div>
               </div>
             </div>
 
             <div style={{ padding: '0.85rem 1rem', borderRadius: '10px', background: 'rgba(139, 92, 246, 0.08)', border: '1px solid rgba(139, 92, 246, 0.25)', display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: '0.5rem', flexWrap: 'wrap' }}>
               <div>
-                <div style={{ fontSize: '0.72rem', color: '#a78bfa', fontWeight: 700 }}>GEMINI 3.6 FLASH AUDIT &amp; COPILOT</div>
-                <div style={{ fontSize: '0.82rem', color: '#cbd5e1' }}>Reconciles ML probability with execution reality</div>
+                <div style={{ fontSize: '0.7rem', color: '#a78bfa', fontWeight: 700, letterSpacing: '0.05em' }}>
+                  GEMINI 3.6 FLASH AUDIT &amp; COPILOT
+                </div>
+                <div style={{ fontSize: '0.82rem', color: '#cbd5e1' }}>
+                  Reconciles ML probability with execution reality
+                </div>
               </div>
-              <Link to="/copilot" style={{ fontSize: '0.78rem', fontWeight: 700, color: '#38bdf8' }}>
-                Open Copilot →
+              <Link to="/copilot" style={{ fontSize: '0.78rem', fontWeight: 700, color: '#38bdf8', display: 'inline-flex', alignItems: 'center', gap: '0.25rem' }}>
+                <span>Open Copilot</span>
+                <IconArrowRight size={13} />
               </Link>
             </div>
           </div>
@@ -294,11 +319,11 @@ function Landing() {
       </section>
 
       {/* ── Verified Engine Metrics Strip ── */}
-      <section className="product-section" aria-label="Platform capabilities">
+      <section className="product-section" aria-label="Platform specifications">
         <div className="stats-inner">
           {ENGINE_SPECS.map((spec) => (
             <div key={spec.label} className="stat-item-enhanced">
-              <div className="stat-value-enhanced" style={{ fontSize: '1.75rem' }}>{spec.value}</div>
+              <div className="stat-value-enhanced tabular-nums" style={{ fontSize: '1.7rem' }}>{spec.value}</div>
               <div className="stat-label-enhanced">{spec.label}</div>
               <div style={{ fontSize: '0.72rem', color: '#64748b', marginTop: '0.25rem' }}>{spec.sub}</div>
             </div>
@@ -310,10 +335,10 @@ function Landing() {
       <section id="architecture" className="product-section">
         <div style={{ marginBottom: '1.75rem' }}>
           <span className="section-badge">Relational Architecture</span>
-          <h2 style={{ fontSize: '1.85rem', fontWeight: 800, color: '#f8fafc', marginBottom: '0.5rem' }}>
+          <h2 style={{ fontSize: '1.8rem', fontWeight: 800, color: '#f8fafc', marginBottom: '0.45rem' }}>
             Every Idea Connects Across Four Analytical Views
           </h2>
-          <p style={{ color: '#94a3b8', maxWidth: '680px', fontSize: '0.95rem' }}>
+          <p style={{ color: '#94a3b8', maxWidth: '680px', fontSize: '0.94rem' }}>
             Select any idea in your SQLite registry and inspect its synchronized scores, ML cohort benchmarks, Gemini audit, and strategic copilot.
           </p>
         </div>
@@ -321,11 +346,15 @@ function Landing() {
         <div className="pipeline-grid">
           {RELATIONAL_NODES.map((node) => (
             <div key={node.step} className="pipeline-node">
-              <span className="pipeline-step-tag">{node.step}</span>
+              <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
+                <span className="pipeline-step-tag">{node.step}</span>
+                <span style={{ color: '#38bdf8' }}>{node.icon}</span>
+              </div>
               <h3 style={{ fontSize: '1.05rem', fontWeight: 700, color: '#f8fafc' }}>{node.title}</h3>
               <p style={{ fontSize: '0.86rem', color: '#94a3b8', lineHeight: 1.55, flex: 1 }}>{node.detail}</p>
-              <Link to={node.to} style={{ fontSize: '0.82rem', fontWeight: 700, color: '#38bdf8', marginTop: '0.25rem' }}>
-                {node.cta} →
+              <Link to={node.to} style={{ fontSize: '0.82rem', fontWeight: 700, color: '#38bdf8', marginTop: '0.25rem', display: 'inline-flex', alignItems: 'center', gap: '0.3rem' }}>
+                <span>{node.cta}</span>
+                <IconArrowRight size={13} />
               </Link>
             </div>
           ))}
@@ -337,9 +366,10 @@ function Landing() {
         <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-end', flexWrap: 'wrap', gap: '1rem', marginBottom: '1.75rem' }}>
           <div>
             <span className="section-badge pulse-badge">
-              <span className="pulse-dot-inline" /> Live Market Intelligence
+              <IconActivity size={14} />
+              <span>Live Market Intelligence</span>
             </span>
-            <h2 style={{ fontSize: '1.85rem', fontWeight: 800, color: '#f8fafc', marginBottom: '0.4rem' }}>
+            <h2 style={{ fontSize: '1.8rem', fontWeight: 800, color: '#f8fafc', marginBottom: '0.35rem' }}>
               Real Sector Benchmarks From Tracked Market Feeds
             </h2>
             <p style={{ color: '#94a3b8', fontSize: '0.92rem', maxWidth: '640px' }}>
@@ -364,10 +394,10 @@ function Landing() {
         <div className="footer-inner">
           <div className="footer-brand">
             <div className="landing-logo">
-              <span className="logo-text">Idea<span className="gradient-text">_OS</span></span>
+              <span className="logo-text">Idea<span className="gradient-text">Scope</span></span>
             </div>
             <p className="footer-tagline">
-              AI Startup Idea Validator &amp; Analyzer — Python, Flask, SQLite, React, Scikit-Learn &amp; Google Gemini.
+              AI Startup Idea Validator &amp; Venture Intelligence — built on Python, Flask, SQLite, React, Scikit-Learn &amp; Google Gemini.
             </p>
           </div>
 
@@ -390,7 +420,7 @@ function Landing() {
           <div className="footer-links-group">
             <h4>Project</h4>
             <a href="https://github.com/mShubham1306/idea_os" target="_blank" rel="noreferrer">
-              GitHub Repository
+              GitHub (idea_os)
             </a>
             <Link to="/insights">Sector &amp; Stock Intel</Link>
             <Link to="/settings">Engine &amp; Settings</Link>
@@ -398,7 +428,7 @@ function Landing() {
         </div>
 
         <div className="footer-bottom">
-          <p>Idea_OS (mShubham1306/idea_os) · AI Startup Idea Validator &amp; Analyzer</p>
+          <p>IdeaScope · Powered by mShubham1306/idea_os</p>
         </div>
       </footer>
     </div>

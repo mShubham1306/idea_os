@@ -1,6 +1,6 @@
-# Idea_OS Frontend
+# IdeaScope Frontend
 
-This directory contains the React + Vite frontend for **Idea_OS** (*AI Startup Idea Validator & Analyzer*).
+This directory contains the React + Vite frontend for **IdeaScope** (*AI Startup Idea Validator & Analyzer*).
 
 ## Architecture & Relational UI
 

@@ -5,6 +5,7 @@ import { Line, Doughnut } from 'react-chartjs-2';
 import DashboardCard from '../components/DashboardCard';
 import ChartBox from '../components/ChartBox';
 import Loader from '../components/Loader';
+import { IconSpark, IconTarget, IconLayers, IconTrendingUp } from '../components/Icons';
 import { getDashboardInsights, getHistory, getMarketSummary } from '../services/api';
 import { useActiveIdea } from '../context/IdeaContext';
 
@@ -89,7 +90,7 @@ function Dashboard() {
     }
   };
 
-  if (loading) return <Loader text="Loading Idea_OS portfolio..." />;
+  if (loading) return <Loader text="Loading IdeaScope portfolio..." />;
 
   const lineData = {
     labels: (stats?.history || []).map((h) => {
@@ -177,13 +178,13 @@ function Dashboard() {
 
       {/* Stat cards */}
       <div className="stat-grid" style={{ marginBottom: '2rem' }}>
-        <DashboardCard title="Evaluated Ideas" value={stats?.total_ideas ?? 0} icon="💡" iconColor="blue" />
-        <DashboardCard title="Portfolio Avg Score" value={`${stats?.average_score ?? 0}/10`} icon="⭐" iconColor="orange" />
-        <DashboardCard title="Top Sector" value={topCategoryName} icon="🏷️" iconColor="purple" />
+        <DashboardCard title="Evaluated Ideas" value={stats?.total_ideas ?? 0} icon={<IconSpark size={20} />} iconColor="blue" />
+        <DashboardCard title="Portfolio Avg Score" value={`${stats?.average_score ?? 0}/10`} icon={<IconTarget size={20} />} iconColor="orange" />
+        <DashboardCard title="Top Sector" value={topCategoryName} icon={<IconLayers size={20} />} iconColor="purple" />
         <DashboardCard
           title="Market Health Index"
           value={market?.overall_health != null ? `${market.overall_health}/100` : '66k ML'}
-          icon="📈"
+          icon={<IconTrendingUp size={20} />}
           iconColor="green"
         />
       </div>

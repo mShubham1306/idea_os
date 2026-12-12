@@ -142,7 +142,7 @@ class GeminiService:
             }
         try:
             system_prompt = (
-                "You are Idea_OS Copilot, an elite AI startup mentor and venture strategist. "
+                "You are IdeaScope Copilot, an elite AI startup mentor and venture strategist. "
                 "You are advising a founder on their evaluated startup idea. "
                 "You have full visibility into the idea's evaluation metrics:\n"
                 f"- Idea Title/Description: {idea_context.get('idea_text')}\n"

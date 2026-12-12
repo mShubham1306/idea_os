@@ -138,9 +138,9 @@ function History() {
 
       {history.length === 0 ? (
         <div className="glass-card empty-state">
-          <div className="empty-state-icon">📝</div>
+          <div className="empty-state-icon" aria-hidden="true">0</div>
           <h3>No Saved Ideas Yet</h3>
-          <p>Submit your first startup idea to create an interactive record in the Idea_OS registry.</p>
+          <p>Submit your first startup idea to create an interactive record in the IdeaScope registry.</p>
           <Link to="/submit" className="btn btn-primary" style={{ marginTop: '1.5rem' }}>
             Submit an Idea
           </Link>

@@ -206,7 +206,7 @@ export default function PowerBIAnalytics({ mlPrediction, geminiAudit, detailed, 
       >
         <div>
           <h2 style={{ fontSize: '1.2rem', fontWeight: 700, color: '#f8fafc', margin: '0 0 0.2rem 0' }}>
-            Idea_OS Intelligence Charts
+            IdeaScope Intelligence Charts
           </h2>
           <span style={{ fontSize: '0.8rem', color: '#94a3b8' }}>
             HistGradientBoostingClassifier (66,368 Startups) + Gemini 3.6 Audit

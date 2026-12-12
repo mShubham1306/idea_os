@@ -4,7 +4,7 @@ import { useActiveIdea } from '../context/IdeaContext';
 import { chatAboutIdea } from '../services/api';
 
 function buildWelcomeMessage(idea, score, ml, sector) {
-  return `Welcome to Idea_OS Copilot Studio (Gemini 3.6 Flash).\n\nActive context loaded for "${idea.title || idea.description?.slice(0, 60) || 'Active Concept'}":\n• 7D Viability Score: ${score ?? '—'}/10\n• 66k ML Success Probability: ${ml.ml_success_probability ?? '—'}%\n• Sector: ${sector || 'General'}\n\nAsk about GTM strategy, raising ML viability, unit economics, or investor pitch framing.`;
+  return `Welcome to IdeaScope Copilot Studio (Gemini 3.6 Flash).\n\nActive context loaded for "${idea.title || idea.description?.slice(0, 60) || 'Active Concept'}":\n• 7D Viability Score: ${score ?? '—'}/10\n• 66k ML Success Probability: ${ml.ml_success_probability ?? '—'}%\n• Sector: ${sector || 'General'}\n\nAsk about GTM strategy, raising ML viability, unit economics, or investor pitch framing.`;
 }
 
 export default function CopilotPage() {
@@ -93,7 +93,7 @@ export default function CopilotPage() {
       >
         <div>
           <h1 style={{ fontSize: '1.5rem', fontWeight: 800, color: '#f8fafc', margin: 0 }}>
-            Idea_OS Copilot Studio
+            IdeaScope Copilot Studio
           </h1>
           <span style={{ fontSize: '0.8rem', color: '#06b6d4' }}>
             Gemini 3.6 Flash · Grounded in active idea scores &amp; 66,368-startup benchmarks

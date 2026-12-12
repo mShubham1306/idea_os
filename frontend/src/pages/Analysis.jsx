@@ -78,7 +78,7 @@ export default function Analysis() {
     return (
       <div className="analysis-page">
         <div className="empty-state">
-          <div className="empty-state-icon">📊</div>
+          <div className="empty-state-icon" aria-hidden="true">0</div>
           <h3>No Active Idea Loaded</h3>
           <p>Submit a new startup idea or pick an evaluated idea from your Registry.</p>
           <Link to="/submit" className="btn btn-primary" style={{ marginTop: '1.5rem' }}>

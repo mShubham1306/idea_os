@@ -7,7 +7,7 @@ export default function IdeaAIChatDrawer({ ideaContext }) {
   const [messages, setMessages] = useState([
     {
       sender: 'copilot',
-      text: "Hi! I'm Idea_OS Copilot. I've reviewed your 7-dimension scores, ML success prediction, and sector benchmarks. Ask me anything about this startup idea.",
+      text: "Hi! I'm IdeaScope Copilot. I've reviewed your 7-dimension scores, ML success prediction, and sector benchmarks. Ask me anything about this startup idea.",
     },
   ]);
   const [inputValue, setInputValue] = useState('');
@@ -18,7 +18,7 @@ export default function IdeaAIChatDrawer({ ideaContext }) {
     setMessages([
       {
         sender: 'copilot',
-        text: `Idea_OS Copilot ready for "${ideaContext?.idea_text?.slice(0, 60) || 'Active Concept'}" (Score: ${ideaContext?.score ?? '—'}/10, ML: ${ideaContext?.ml_success_probability ?? '—'}%). Ask me anything.`,
+        text: `IdeaScope Copilot ready for "${ideaContext?.idea_text?.slice(0, 60) || 'Active Concept'}" (Score: ${ideaContext?.score ?? '—'}/10, ML: ${ideaContext?.ml_success_probability ?? '—'}%). Ask me anything.`,
       },
     ]);
   }, [ideaContext?.idea_text, ideaContext?.score]);
@@ -84,7 +84,7 @@ export default function IdeaAIChatDrawer({ ideaContext }) {
           fontSize: '0.9rem',
         }}
       >
-        <span>{isOpen ? 'Close Copilot' : 'Idea_OS Copilot'}</span>
+        <span>{isOpen ? 'Close Copilot' : 'IdeaScope Copilot'}</span>
       </motion.button>
 
       <AnimatePresence>
@@ -92,7 +92,7 @@ export default function IdeaAIChatDrawer({ ideaContext }) {
           <motion.div
             id="ideaos-copilot-drawer"
             role="dialog"
-            aria-label="Idea_OS Copilot Chat"
+            aria-label="IdeaScope Copilot Chat"
             initial={{ opacity: 0, y: 40, scale: 0.96 }}
             animate={{ opacity: 1, y: 0, scale: 1 }}
             exit={{ opacity: 0, y: 40, scale: 0.96 }}
@@ -127,7 +127,7 @@ export default function IdeaAIChatDrawer({ ideaContext }) {
             >
               <div>
                 <div style={{ fontSize: '0.95rem', fontWeight: 700, color: '#f8fafc' }}>
-                  Idea_OS Copilot
+                  IdeaScope Copilot
                 </div>
                 <div style={{ fontSize: '0.72rem', color: '#06b6d4' }}>
                   Gemini 3.6 Flash Active
@@ -229,7 +229,7 @@ export default function IdeaAIChatDrawer({ ideaContext }) {
               }}
             >
               <label htmlFor="drawer-copilot-input" className="visually-hidden">
-                Ask Idea_OS Copilot
+                Ask IdeaScope Copilot
               </label>
               <input
                 id="drawer-copilot-input"
