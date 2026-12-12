@@ -1,4 +1,4 @@
-﻿import React, { useState, useRef, useEffect } from 'react';
+import React, { useState, useRef, useEffect } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
 import { chatAboutIdea } from '../services/api';
 
@@ -7,20 +7,25 @@ export default function IdeaAIChatDrawer({ ideaContext }) {
   const [messages, setMessages] = useState([
     {
       sender: 'copilot',
-      text: "👋 Hi! I'm your Gemini Copilot. I've reviewed your ML success prediction, 7-dimension scores, and market data. What strategic questions can I answer about this startup idea?",
+      text: "Hi! I'm Idea_OS Copilot. I've reviewed your 7-dimension scores, ML success prediction, and sector benchmarks. Ask me anything about this startup idea.",
     },
   ]);
   const [inputValue, setInputValue] = useState('');
   const [loading, setLoading] = useState(false);
   const messagesEndRef = useRef(null);
 
-  const scrollToBottom = () => {
-    messagesEndRef.current?.scrollIntoView({ behavior: 'smooth' });
-  };
+  useEffect(() => {
+    setMessages([
+      {
+        sender: 'copilot',
+        text: `Idea_OS Copilot ready for "${ideaContext?.idea_text?.slice(0, 60) || 'Active Concept'}" (Score: ${ideaContext?.score ?? '—'}/10, ML: ${ideaContext?.ml_success_probability ?? '—'}%). Ask me anything.`,
+      },
+    ]);
+  }, [ideaContext?.idea_text, ideaContext?.score]);
 
   useEffect(() => {
     if (isOpen) {
-      scrollToBottom();
+      messagesEndRef.current?.scrollIntoView({ behavior: 'smooth' });
     }
   }, [messages, isOpen]);
 
@@ -35,12 +40,12 @@ export default function IdeaAIChatDrawer({ ideaContext }) {
 
     try {
       const res = await chatAboutIdea(ideaContext, messages, text);
-      const replyText = res.data?.reply || "I've reviewed your request. Could you clarify your target demographic or go-to-market plan?";
+      const replyText = res.data?.reply || 'Reviewed your request against active metrics. How would you like to proceed?';
       setMessages((prev) => [...prev, { sender: 'copilot', text: replyText }]);
-    } catch (err) {
+    } catch {
       setMessages((prev) => [
         ...prev,
-        { sender: 'copilot', text: "⚠️ Could not connect to Gemini API. Please ensure your backend server is running." },
+        { sender: 'copilot', text: 'Could not reach the backend Copilot endpoint. Ensure Flask is running.' },
       ]);
     } finally {
       setLoading(false);
@@ -48,19 +53,20 @@ export default function IdeaAIChatDrawer({ ideaContext }) {
   };
 
   const quickPrompts = [
-    "💡 How to raise ML success rate?",
-    "🎯 What are my top 3 risks?",
-    "🚀 Draft an investor elevator pitch",
-    "💰 Recommend seed funding target",
+    'How to raise ML success rate?',
+    'Top 3 execution risks?',
+    'Draft an investor pitch',
   ];
 
   return (
     <>
-      {/* ── Floating Toggle Button ── */}
       <motion.button
+        type="button"
         onClick={() => setIsOpen(!isOpen)}
-        whileHover={{ scale: 1.05 }}
-        whileTap={{ scale: 0.95 }}
+        aria-expanded={isOpen}
+        aria-controls="ideaos-copilot-drawer"
+        whileHover={{ scale: 1.04 }}
+        whileTap={{ scale: 0.96 }}
         style={{
           position: 'fixed',
           bottom: '24px',
@@ -68,38 +74,37 @@ export default function IdeaAIChatDrawer({ ideaContext }) {
           zIndex: 999,
           display: 'flex',
           alignItems: 'center',
-          gap: '0.65rem',
-          padding: '0.85rem 1.4rem',
+          gap: '0.55rem',
+          padding: '0.8rem 1.3rem',
           borderRadius: '9999px',
           background: 'linear-gradient(135deg, #06b6d4, #3b82f6)',
           color: '#ffffff',
-          border: 'none',
-          boxShadow: '0 8px 30px rgba(6, 182, 212, 0.5)',
-          cursor: 'pointer',
-          fontWeight: '700',
-          fontSize: '0.95rem',
+          boxShadow: '0 8px 30px rgba(6, 182, 212, 0.45)',
+          fontWeight: 700,
+          fontSize: '0.9rem',
         }}
       >
-        <span style={{ fontSize: '1.2rem' }}>💬</span>
-        <span>{isOpen ? 'Close Copilot' : 'Talk with AI Copilot'}</span>
+        <span>{isOpen ? 'Close Copilot' : 'Idea_OS Copilot'}</span>
       </motion.button>
 
-      {/* ── Slide-in Chat Drawer ── */}
       <AnimatePresence>
         {isOpen && (
           <motion.div
-            initial={{ opacity: 0, y: 50, scale: 0.95 }}
+            id="ideaos-copilot-drawer"
+            role="dialog"
+            aria-label="Idea_OS Copilot Chat"
+            initial={{ opacity: 0, y: 40, scale: 0.96 }}
             animate={{ opacity: 1, y: 0, scale: 1 }}
-            exit={{ opacity: 0, y: 50, scale: 0.95 }}
-            transition={{ duration: 0.25 }}
+            exit={{ opacity: 0, y: 40, scale: 0.96 }}
+            transition={{ duration: 0.2 }}
             style={{
               position: 'fixed',
-              bottom: '85px',
+              bottom: '84px',
               right: '24px',
-              width: '420px',
-              maxWidth: 'calc(100vw - 48px)',
-              height: '560px',
-              maxHeight: 'calc(100vh - 120px)',
+              width: '410px',
+              maxWidth: 'calc(100vw - 32px)',
+              height: '540px',
+              maxHeight: 'calc(100dvh - 120px)',
               background: '#0b1329',
               border: '1px solid rgba(6, 182, 212, 0.35)',
               borderRadius: '20px',
@@ -110,10 +115,9 @@ export default function IdeaAIChatDrawer({ ideaContext }) {
               overflow: 'hidden',
             }}
           >
-            {/* Drawer Header */}
             <div
               style={{
-                padding: '1rem 1.25rem',
+                padding: '0.95rem 1.2rem',
                 background: 'linear-gradient(135deg, rgba(6, 182, 212, 0.15), rgba(59, 130, 246, 0.1))',
                 borderBottom: '1px solid rgba(255, 255, 255, 0.08)',
                 display: 'flex',
@@ -121,49 +125,32 @@ export default function IdeaAIChatDrawer({ ideaContext }) {
                 justifyContent: 'space-between',
               }}
             >
-              <div style={{ display: 'flex', alignItems: 'center', gap: '0.65rem' }}>
-                <div
-                  style={{
-                    width: '32px',
-                    height: '32px',
-                    borderRadius: '8px',
-                    background: 'linear-gradient(135deg, #06b6d4, #3b82f6)',
-                    display: 'flex',
-                    alignItems: 'center',
-                    justifyContent: 'center',
-                    fontSize: '1rem',
-                  }}
-                >
-                  ⚡
+              <div>
+                <div style={{ fontSize: '0.95rem', fontWeight: 700, color: '#f8fafc' }}>
+                  Idea_OS Copilot
                 </div>
-                <div>
-                  <div style={{ fontSize: '0.95rem', fontWeight: '700', color: '#f8fafc' }}>
-                    IDEAOS Copilot
-                  </div>
-                  <div style={{ fontSize: '0.72rem', color: '#06b6d4' }}>
-                    Gemini 3.6 Flash Active
-                  </div>
+                <div style={{ fontSize: '0.72rem', color: '#06b6d4' }}>
+                  Gemini 3.6 Flash Active
                 </div>
               </div>
               <button
+                type="button"
+                aria-label="Close Copilot chat"
                 onClick={() => setIsOpen(false)}
                 style={{
                   background: 'transparent',
-                  border: 'none',
                   color: '#94a3b8',
-                  fontSize: '1.25rem',
-                  cursor: 'pointer',
-                  padding: '0.2rem 0.5rem',
+                  fontSize: '1.15rem',
+                  padding: '0.25rem 0.5rem',
                 }}
               >
                 ✕
               </button>
             </div>
 
-            {/* Quick Prompt Chips */}
             <div
               style={{
-                padding: '0.65rem 1rem',
+                padding: '0.6rem 1rem',
                 background: 'rgba(15, 23, 42, 0.5)',
                 display: 'flex',
                 gap: '0.4rem',
@@ -172,9 +159,10 @@ export default function IdeaAIChatDrawer({ ideaContext }) {
                 borderBottom: '1px solid rgba(255, 255, 255, 0.04)',
               }}
             >
-              {quickPrompts.map((qp, i) => (
+              {quickPrompts.map((qp) => (
                 <button
-                  key={i}
+                  key={qp}
+                  type="button"
                   onClick={() => handleSend(qp)}
                   style={{
                     padding: '0.35rem 0.65rem',
@@ -183,18 +171,13 @@ export default function IdeaAIChatDrawer({ ideaContext }) {
                     border: '1px solid rgba(6, 182, 212, 0.25)',
                     color: '#cbd5e1',
                     fontSize: '0.72rem',
-                    cursor: 'pointer',
-                    transition: 'all 0.15s ease',
                   }}
-                  onMouseEnter={(e) => (e.target.style.background = 'rgba(6, 182, 212, 0.15)')}
-                  onMouseLeave={(e) => (e.target.style.background = 'rgba(255, 255, 255, 0.05)')}
                 >
                   {qp}
                 </button>
               ))}
             </div>
 
-            {/* Messages Scroll Area */}
             <div
               style={{
                 flex: 1,
@@ -202,7 +185,7 @@ export default function IdeaAIChatDrawer({ ideaContext }) {
                 overflowY: 'auto',
                 display: 'flex',
                 flexDirection: 'column',
-                gap: '0.85rem',
+                gap: '0.8rem',
               }}
             >
               {messages.map((m, idx) => (
@@ -215,10 +198,9 @@ export default function IdeaAIChatDrawer({ ideaContext }) {
                     borderRadius: m.sender === 'user' ? '14px 14px 2px 14px' : '14px 14px 14px 2px',
                     background: m.sender === 'user' ? 'linear-gradient(135deg, #3b82f6, #2563eb)' : 'rgba(30, 41, 59, 0.9)',
                     color: '#f8fafc',
-                    fontSize: '0.86rem',
-                    lineHeight: '1.5',
+                    fontSize: '0.85rem',
+                    lineHeight: 1.5,
                     border: m.sender === 'copilot' ? '1px solid rgba(255, 255, 255, 0.08)' : 'none',
-                    boxShadow: '0 4px 12px rgba(0, 0, 0, 0.2)',
                     whiteSpace: 'pre-line',
                   }}
                 >
@@ -226,27 +208,18 @@ export default function IdeaAIChatDrawer({ ideaContext }) {
                 </div>
               ))}
               {loading && (
-                <div
-                  style={{
-                    alignSelf: 'flex-start',
-                    padding: '0.65rem 1rem',
-                    borderRadius: '14px',
-                    background: 'rgba(30, 41, 59, 0.9)',
-                    color: '#06b6d4',
-                    fontSize: '0.82rem',
-                    display: 'flex',
-                    alignItems: 'center',
-                    gap: '0.5rem',
-                  }}
-                >
-                  <span>⚡ Thinking with Gemini...</span>
+                <div role="status" style={{ alignSelf: 'flex-start', padding: '0.6rem 0.9rem', borderRadius: '12px', background: 'rgba(30, 41, 59, 0.9)', color: '#06b6d4', fontSize: '0.82rem' }}>
+                  Thinking with Gemini...
                 </div>
               )}
               <div ref={messagesEndRef} />
             </div>
 
-            {/* Input Bar */}
-            <div
+            <form
+              onSubmit={(e) => {
+                e.preventDefault();
+                handleSend();
+              }}
               style={{
                 padding: '0.85rem 1rem',
                 background: 'rgba(15, 23, 42, 0.9)',
@@ -255,13 +228,20 @@ export default function IdeaAIChatDrawer({ ideaContext }) {
                 gap: '0.5rem',
               }}
             >
+              <label htmlFor="drawer-copilot-input" className="visually-hidden">
+                Ask Idea_OS Copilot
+              </label>
               <input
+                id="drawer-copilot-input"
                 type="text"
                 placeholder="Ask Gemini about your idea..."
                 value={inputValue}
                 onChange={(e) => setInputValue(e.target.value)}
                 onKeyDown={(e) => {
-                  if (e.key === 'Enter') handleSend();
+                  if (e.key === 'Enter' && !e.nativeEvent.isComposing) {
+                    e.preventDefault();
+                    handleSend();
+                  }
                 }}
                 disabled={loading}
                 style={{
@@ -272,26 +252,23 @@ export default function IdeaAIChatDrawer({ ideaContext }) {
                   background: '#0f172a',
                   color: '#f8fafc',
                   fontSize: '0.86rem',
-                  outline: 'none',
                 }}
               />
               <button
-                onClick={() => handleSend()}
+                type="submit"
                 disabled={loading || !inputValue.trim()}
                 style={{
-                  padding: '0.65rem 1.1rem',
+                  padding: '0.65rem 1.05rem',
                   borderRadius: '10px',
                   background: inputValue.trim() ? 'linear-gradient(135deg, #06b6d4, #3b82f6)' : 'rgba(255, 255, 255, 0.05)',
                   color: inputValue.trim() ? '#fff' : '#64748b',
-                  border: 'none',
-                  cursor: inputValue.trim() ? 'pointer' : 'default',
-                  fontWeight: '700',
+                  fontWeight: 700,
                   fontSize: '0.85rem',
                 }}
               >
                 Send
               </button>
-            </div>
+            </form>
           </motion.div>
         )}
       </AnimatePresence>

@@ -2,6 +2,7 @@ from flask import Blueprint, request, jsonify
 from backend.controllers.idea_controller import (
     analyze_idea,
     get_history,
+    get_idea_report,
     chat_with_copilot,
     record_idea_feedback
 )
@@ -49,4 +50,12 @@ def train_feedback():
 @idea_bp.route('/history', methods=['GET'])
 def history():
     data = get_history()
+    return jsonify(data)
+
+
+@idea_bp.route('/<int:report_id>', methods=['GET'])
+def idea_detail(report_id):
+    data = get_idea_report(report_id)
+    if not data:
+        return jsonify({'error': 'Idea report not found'}), 404
     return jsonify(data)

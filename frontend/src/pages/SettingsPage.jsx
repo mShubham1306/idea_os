@@ -1,11 +1,29 @@
-﻿import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
 import { motion } from 'framer-motion';
+import { getDashboardInsights, getMarketSummary } from '../services/api';
+import { useActiveIdea } from '../context/IdeaContext';
 
 export default function SettingsPage() {
+  const { resetToDemo } = useActiveIdea();
   const [cleared, setCleared] = useState(false);
+  const [backendStatus, setBackendStatus] = useState('checking');
+  const [marketTickers, setMarketTickers] = useState(14);
+  const [savedIdeas, setSavedIdeas] = useState(0);
+
+  useEffect(() => {
+    Promise.allSettled([getDashboardInsights(), getMarketSummary()]).then(([dashRes, mktRes]) => {
+      if (dashRes.status === 'fulfilled' && mktRes.status === 'fulfilled') {
+        setBackendStatus('connected');
+        setSavedIdeas(dashRes.value?.data?.total_ideas ?? 0);
+        setMarketTickers(mktRes.value?.data?.total_tickers ?? 14);
+      } else {
+        setBackendStatus('offline');
+      }
+    });
+  }, []);
 
   const handleClear = () => {
-    localStorage.removeItem('ideaos_active_idea');
+    resetToDemo();
     setCleared(true);
     setTimeout(() => setCleared(false), 3000);
   };
@@ -13,86 +31,91 @@ export default function SettingsPage() {
   return (
     <motion.div
       className="settings-page"
-      initial={{ opacity: 0, y: 15 }}
+      initial={{ opacity: 0, y: 12 }}
       animate={{ opacity: 1, y: 0 }}
-      transition={{ duration: 0.4 }}
+      transition={{ duration: 0.35 }}
       style={{ paddingBottom: '3rem' }}
     >
-      <div style={{ marginBottom: '2rem', paddingBottom: '1rem', borderBottom: '1px solid rgba(255, 255, 255, 0.08)' }}>
-        <h1 style={{ fontSize: '1.8rem', fontWeight: '800', color: '#f8fafc', margin: '0 0 0.4rem 0' }}>
-          ⚙️ System & AI Settings
+      <div style={{ marginBottom: '1.75rem', paddingBottom: '1rem', borderBottom: '1px solid rgba(255, 255, 255, 0.08)' }}>
+        <h1 style={{ fontSize: '1.75rem', fontWeight: 800, color: '#f8fafc', margin: '0 0 0.35rem 0' }}>
+          Idea_OS Engine &amp; System Settings
         </h1>
         <p style={{ color: '#94a3b8', fontSize: '0.9rem', margin: 0 }}>
-          Manage Gemini API configuration, machine learning weights, and database synchronization.
+          Live backend telemetry, Gemini 3.6 Flash runtime specs, Scikit-Learn model metadata, and session cache controls.
         </p>
       </div>
 
-      <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(350px, 1fr))', gap: '1.5rem', marginBottom: '2rem' }}>
-        {/* Gemini API Status Card */}
-        <div style={{ background: 'rgba(15, 23, 42, 0.85)', padding: '1.5rem', borderRadius: '16px', border: '1px solid rgba(6, 182, 212, 0.3)' }}>
+      <div className="workspace-grid-2" style={{ marginBottom: '1.5rem' }}>
+        <div className="workspace-surface" style={{ borderColor: 'rgba(6, 182, 212, 0.3)' }}>
           <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '1rem' }}>
-            <h3 style={{ fontSize: '1.1rem', fontWeight: '700', color: '#f8fafc', margin: 0 }}>
-              🤖 Google Gemini AI Engine
-            </h3>
-            <span style={{ background: 'rgba(16, 185, 129, 0.2)', color: '#10b981', padding: '0.25rem 0.65rem', borderRadius: '9999px', fontSize: '0.75rem', fontWeight: '700' }}>
-              Connected & Active
+            <h2 style={{ fontSize: '1.08rem', fontWeight: 700, color: '#f8fafc', margin: 0 }}>
+              Google Gemini AI Engine
+            </h2>
+            <span
+              className="rel-pill"
+              style={{
+                background: backendStatus === 'connected' ? 'rgba(16, 185, 129, 0.2)' : 'rgba(245, 158, 11, 0.2)',
+                color: backendStatus === 'connected' ? '#10b981' : '#f59e0b',
+              }}
+            >
+              {backendStatus === 'connected' ? 'API Connected' : backendStatus === 'checking' ? 'Checking...' : 'Backend Offline'}
             </span>
           </div>
           <div style={{ display: 'flex', flexDirection: 'column', gap: '0.6rem', fontSize: '0.85rem' }}>
             <div style={{ display: 'flex', justifyContent: 'space-between' }}>
-              <span style={{ color: '#94a3b8' }}>Default Model:</span>
-              <span style={{ color: '#06b6d4', fontWeight: '600' }}>gemini-3.6-flash</span>
+              <span style={{ color: '#94a3b8' }}>Default Model</span>
+              <span style={{ color: '#06b6d4', fontWeight: 600 }}>gemini-3.6-flash</span>
             </div>
             <div style={{ display: 'flex', justifyContent: 'space-between' }}>
-              <span style={{ color: '#94a3b8' }}>API Key Status:</span>
-              <span style={{ color: '#10b981', fontWeight: '600' }}>Configured in backend/.env</span>
+              <span style={{ color: '#94a3b8' }}>Configuration</span>
+              <span style={{ color: '#cbd5e1', fontWeight: 600 }}>backend/.env (GEMINI_API_KEY)</span>
             </div>
             <div style={{ display: 'flex', justifyContent: 'space-between' }}>
-              <span style={{ color: '#94a3b8' }}>Supported Roles:</span>
-              <span style={{ color: '#cbd5e1' }}>Idea Expansion, Deep JSON, Audit, Copilot</span>
+              <span style={{ color: '#94a3b8' }}>Capabilities</span>
+              <span style={{ color: '#cbd5e1' }}>Expansion, JSON Eval, Audit, Copilot</span>
             </div>
           </div>
         </div>
 
-        {/* Machine Learning Model Card */}
-        <div style={{ background: 'rgba(15, 23, 42, 0.85)', padding: '1.5rem', borderRadius: '16px', border: '1px solid rgba(59, 130, 246, 0.3)' }}>
+        <div className="workspace-surface" style={{ borderColor: 'rgba(59, 130, 246, 0.3)' }}>
           <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '1rem' }}>
-            <h3 style={{ fontSize: '1.1rem', fontWeight: '700', color: '#f8fafc', margin: 0 }}>
-              📈 Scikit-Learn ML Model
-            </h3>
-            <span style={{ background: 'rgba(59, 130, 246, 0.2)', color: '#38bdf8', padding: '0.25rem 0.65rem', borderRadius: '9999px', fontSize: '0.75rem', fontWeight: '700' }}>
-              Loaded (66k Dataset)
-            </span>
+            <h2 style={{ fontSize: '1.08rem', fontWeight: 700, color: '#f8fafc', margin: 0 }}>
+              ML &amp; Market Data Pipeline
+            </h2>
+            <span className="rel-pill rel-pill-sector">66,368 Startups</span>
           </div>
           <div style={{ display: 'flex', flexDirection: 'column', gap: '0.6rem', fontSize: '0.85rem' }}>
             <div style={{ display: 'flex', justifyContent: 'space-between' }}>
-              <span style={{ color: '#94a3b8' }}>Algorithm:</span>
-              <span style={{ color: '#38bdf8', fontWeight: '600' }}>HistGradientBoostingClassifier</span>
+              <span style={{ color: '#94a3b8' }}>ML Classifier</span>
+              <span style={{ color: '#38bdf8', fontWeight: 600 }}>HistGradientBoostingClassifier</span>
             </div>
             <div style={{ display: 'flex', justifyContent: 'space-between' }}>
-              <span style={{ color: '#94a3b8' }}>Dataset Samples:</span>
-              <span style={{ color: '#f8fafc', fontWeight: '600' }}>66,368 Startups</span>
+              <span style={{ color: '#94a3b8' }}>Validation ROC-AUC</span>
+              <span style={{ color: '#10b981', fontWeight: 600 }}>0.7536</span>
             </div>
             <div style={{ display: 'flex', justifyContent: 'space-between' }}>
-              <span style={{ color: '#94a3b8' }}>Validation ROC-AUC:</span>
-              <span style={{ color: '#10b981', fontWeight: '600' }}>0.7536</span>
+              <span style={{ color: '#94a3b8' }}>SQLite Registry / Market CSVs</span>
+              <span style={{ color: '#f8fafc', fontWeight: 600 }}>{savedIdeas} Ideas · {marketTickers} Tickers</span>
             </div>
           </div>
         </div>
       </div>
 
-      {/* Local Storage & Cache Controls */}
-      <div style={{ background: 'rgba(15, 23, 42, 0.85)', padding: '1.5rem', borderRadius: '16px', border: '1px solid rgba(255, 255, 255, 0.08)' }}>
-        <h3 style={{ fontSize: '1.1rem', fontWeight: '700', color: '#f8fafc', marginBottom: '0.5rem' }}>
-          🧹 Cache & Session Management
-        </h3>
-        <p style={{ color: '#94a3b8', fontSize: '0.85rem', marginBottom: '1.25rem' }}>
-          Reset your active browser analysis session to reload fresh sample defaults.
+      <div className="workspace-surface">
+        <h2 style={{ fontSize: '1.05rem', fontWeight: 700, color: '#f8fafc', marginBottom: '0.45rem' }}>
+          Session &amp; Cache Management
+        </h2>
+        <p style={{ color: '#94a3b8', fontSize: '0.85rem', marginBottom: '1rem' }}>
+          Clear your locally cached active idea selection and reset the workspace back to the sample concept.
         </p>
-        <button onClick={handleClear} className="btn btn-secondary" style={{ padding: '0.6rem 1.25rem', fontSize: '0.85rem' }}>
-          Clear Local Idea Cache
+        <button type="button" onClick={handleClear} className="btn btn-secondary" style={{ padding: '0.55rem 1.15rem', fontSize: '0.85rem' }}>
+          Reset Active Idea Cache
         </button>
-        {cleared && <span style={{ marginLeft: '1rem', color: '#10b981', fontSize: '0.85rem' }}>Cache cleared!</span>}
+        {cleared && (
+          <span role="status" style={{ marginLeft: '1rem', color: '#10b981', fontSize: '0.85rem', fontWeight: 600 }}>
+            Session reset to sample concept!
+          </span>
+        )}
       </div>
     </motion.div>
   );

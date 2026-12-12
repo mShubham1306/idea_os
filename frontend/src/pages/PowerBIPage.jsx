@@ -1,4 +1,4 @@
-﻿import React from 'react';
+import React from 'react';
 import { motion } from 'framer-motion';
 import { Link } from 'react-router-dom';
 import { useActiveIdea } from '../context/IdeaContext';
@@ -15,12 +15,11 @@ export default function PowerBIPage() {
   return (
     <motion.div
       className="powerbi-page"
-      initial={{ opacity: 0, y: 15 }}
+      initial={{ opacity: 0, y: 12 }}
       animate={{ opacity: 1, y: 0 }}
-      transition={{ duration: 0.4 }}
+      transition={{ duration: 0.35 }}
       style={{ paddingBottom: '3rem' }}
     >
-      {/* ── Header Ribbon ── */}
       <div
         style={{
           display: 'flex',
@@ -28,45 +27,36 @@ export default function PowerBIPage() {
           alignItems: 'center',
           flexWrap: 'wrap',
           gap: '1rem',
-          marginBottom: '2rem',
+          marginBottom: '1.5rem',
           paddingBottom: '1.25rem',
           borderBottom: '1px solid rgba(255, 255, 255, 0.08)',
         }}
       >
         <div>
-          <div style={{ display: 'flex', alignItems: 'center', gap: '0.6rem', marginBottom: '0.4rem' }}>
-            <span style={{ fontSize: '1.5rem' }}>📊</span>
-            <h1 style={{ fontSize: '1.8rem', fontWeight: '800', color: '#f8fafc', margin: 0 }}>
-              PowerBI Visual Analytics Hub
-            </h1>
-          </div>
+          <h1 style={{ fontSize: '1.75rem', fontWeight: 800, color: '#f8fafc', margin: '0 0 0.35rem 0' }}>
+            ML &amp; Market Visual Analytics
+          </h1>
           <p style={{ color: '#94a3b8', fontSize: '0.9rem', margin: 0 }}>
-            Deep market intelligence, valuation histograms, and benchmark comparisons for:
-            <strong style={{ color: '#38bdf8', marginLeft: '0.4rem' }}>
-              "{idea.title || idea.description?.slice(0, 60) || 'Active Startup Concept'}"
+            Valuation histograms, 5-axis radar moat, and cohort comparisons for{' '}
+            <strong style={{ color: '#38bdf8' }}>
+              {idea.title || idea.description?.slice(0, 60) || 'Active Startup Concept'}
             </strong>
           </p>
         </div>
 
-        <div style={{ display: 'flex', gap: '0.75rem' }}>
-          <Link
-            to="/analysis"
-            className="btn btn-secondary"
-            style={{ padding: '0.55rem 1.1rem', fontSize: '0.85rem' }}
-          >
-            📋 Executive View
+        <div style={{ display: 'flex', gap: '0.6rem', flexWrap: 'wrap' }}>
+          <Link to="/analysis" className="btn btn-secondary" style={{ padding: '0.5rem 1rem', fontSize: '0.84rem' }}>
+            Overview &amp; 7D
           </Link>
-          <Link
-            to="/submit"
-            className="btn btn-primary"
-            style={{ padding: '0.55rem 1.1rem', fontSize: '0.85rem' }}
-          >
-            + Analyze New Idea
+          <Link to="/comparables" className="btn btn-secondary" style={{ padding: '0.5rem 1rem', fontSize: '0.84rem' }}>
+            66k Comps
+          </Link>
+          <Link to="/submit" className="btn btn-primary" style={{ padding: '0.5rem 1rem', fontSize: '0.84rem' }}>
+            + New Idea
           </Link>
         </div>
       </div>
 
-      {/* ── Full PowerBI Analytics Component ── */}
       <PowerBIAnalytics
         mlPrediction={mlPrediction}
         geminiAudit={geminiAudit}

@@ -4,26 +4,39 @@ import '../styles/navbar.css';
 
 function Navbar() {
   const location = useLocation();
-  const isActive = (path) => location.pathname === path ? 'active' : '';
+  const isActive = (path) => (location.pathname === path ? 'active' : '');
 
   return (
-    <nav className="navbar">
-      <Link to="/" className="navbar-brand">
-        <span className="brand-icon">💡</span>
-        <span className="brand-name">IdeaOS</span>
-      </Link>
+    <header>
+      <nav className="navbar" aria-label="Primary">
+        <Link to="/" className="navbar-brand">
+          <span className="brand-icon" aria-hidden="true">IO</span>
+          <span className="brand-name">Idea_OS</span>
+        </Link>
 
-      <div className="nav-links">
-        <Link to="/dashboard" className={isActive('/dashboard')}>Dashboard</Link>
-        <Link to="/submit" className={isActive('/submit')}>Submit Idea</Link>
-        <Link to="/history" className={isActive('/history')}>History</Link>
-        <Link to="/insights" className={isActive('/insights')}>Insights</Link>
-      </div>
+        <div className="nav-links">
+          <a href="/#architecture">Architecture</a>
+          <a href="/#market">Market Pulse</a>
+          <Link to="/dashboard" className={isActive('/dashboard')}>Dashboard</Link>
+          <Link to="/analysis" className={isActive('/analysis')}>Workspace</Link>
+          <Link to="/history" className={isActive('/history')}>Registry</Link>
+        </div>
 
-      <div className="nav-actions">
-        <Link to="/dashboard" className="nav-btn nav-btn-primary">Get Started</Link>
-      </div>
-    </nav>
+        <div className="nav-actions">
+          <a
+            href="https://github.com/mShubham1306/idea_os"
+            target="_blank"
+            rel="noreferrer"
+            className="nav-btn nav-btn-ghost"
+          >
+            GitHub
+          </a>
+          <Link to="/submit" className="nav-btn nav-btn-primary">
+            Validate Idea
+          </Link>
+        </div>
+      </nav>
+    </header>
   );
 }
 

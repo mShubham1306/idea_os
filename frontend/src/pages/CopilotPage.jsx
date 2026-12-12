@@ -1,19 +1,24 @@
-﻿import React, { useState, useRef, useEffect } from 'react';
+import React, { useState, useRef, useEffect } from 'react';
 import { motion } from 'framer-motion';
 import { useActiveIdea } from '../context/IdeaContext';
 import { chatAboutIdea } from '../services/api';
+
+function buildWelcomeMessage(idea, score, ml, sector) {
+  return `Welcome to Idea_OS Copilot Studio (Gemini 3.6 Flash).\n\nActive context loaded for "${idea.title || idea.description?.slice(0, 60) || 'Active Concept'}":\n• 7D Viability Score: ${score ?? '—'}/10\n• 66k ML Success Probability: ${ml.ml_success_probability ?? '—'}%\n• Sector: ${sector || 'General'}\n\nAsk about GTM strategy, raising ML viability, unit economics, or investor pitch framing.`;
+}
 
 export default function CopilotPage() {
   const { activeIdea } = useActiveIdea();
   const idea = activeIdea.idea || {};
   const detailed = activeIdea.detailed_analysis || {};
   const ml = activeIdea.ml_prediction || {};
+  const sector = activeIdea.detected_sector || idea.category || 'General';
 
   const ideaContext = {
     idea_text: idea.title || idea.description,
     score: activeIdea.score,
     ml_success_probability: ml.ml_success_probability,
-    sector: activeIdea.detected_sector || idea.category,
+    sector,
     innovation: detailed.innovation,
     market_demand: detailed.market_demand,
     strengths: detailed.strengths,
@@ -21,21 +26,19 @@ export default function CopilotPage() {
   };
 
   const [messages, setMessages] = useState([
-    {
-      sender: 'copilot',
-      text: `👋 Welcome to IDEAOS Copilot Studio! I am your AI Venture Partner powered by Gemini 3.6 Flash.\n\nI have fully loaded the evaluation metrics for **"${idea.title || idea.description?.slice(0, 50) || 'Active Startup'}"**:\n• Overall Viability Score: **${activeIdea.score || 6.8}/10**\n• ML Statistical Success Rate: **${ml.ml_success_probability || 64.2}%**\n• Sector: **${activeIdea.detected_sector || 'FoodTech'}**\n\nWhat strategic challenges, pitch deck questions, or go-to-market strategies would you like to explore?`,
-    },
+    { sender: 'copilot', text: buildWelcomeMessage(idea, activeIdea.score, ml, sector) },
   ]);
   const [inputValue, setInputValue] = useState('');
   const [loading, setLoading] = useState(false);
   const messagesEndRef = useRef(null);
 
-  const scrollToBottom = () => {
-    messagesEndRef.current?.scrollIntoView({ behavior: 'smooth' });
-  };
+  // Sync Copilot conversation context whenever the active idea changes
+  useEffect(() => {
+    setMessages([{ sender: 'copilot', text: buildWelcomeMessage(idea, activeIdea.score, ml, sector) }]);
+  }, [idea.id, idea.title, activeIdea.score]);
 
   useEffect(() => {
-    scrollToBottom();
+    messagesEndRef.current?.scrollIntoView({ behavior: 'smooth' });
   }, [messages]);
 
   const handleSend = async (textToSend) => {
@@ -49,12 +52,12 @@ export default function CopilotPage() {
 
     try {
       const res = await chatAboutIdea(ideaContext, messages, text);
-      const reply = res.data?.reply || "I analyzed your query based on current sector metrics. How would you like to proceed?";
+      const reply = res.data?.reply || 'Analyzed based on active sector and scoring metrics. How would you like to proceed?';
       setMessages((prev) => [...prev, { sender: 'copilot', text: reply }]);
     } catch {
       setMessages((prev) => [
         ...prev,
-        { sender: 'copilot', text: "⚠️ Network connection error. Please ensure your backend server is active." },
+        { sender: 'copilot', text: 'Network connection error. Please ensure the Flask backend server is running.' },
       ]);
     } finally {
       setLoading(false);
@@ -62,22 +65,20 @@ export default function CopilotPage() {
   };
 
   const promptStarters = [
-    "🚀 Draft an elevator pitch for seed investors",
-    "💡 How can I raise my ML success probability?",
-    "🎯 Who are my primary direct & indirect competitors?",
-    "💰 Suggest a 12-month capital deployment roadmap",
-    "⚠️ What is my biggest failure vulnerability?",
+    'Draft an elevator pitch for seed investors',
+    'How can I raise my ML success probability?',
+    'What are the top execution & market risks?',
+    'Suggest a 12-month MVP & GTM roadmap',
   ];
 
   return (
     <motion.div
       className="copilot-page"
-      initial={{ opacity: 0, y: 15 }}
+      initial={{ opacity: 0, y: 12 }}
       animate={{ opacity: 1, y: 0 }}
-      transition={{ duration: 0.4 }}
-      style={{ display: 'flex', flexDirection: 'column', height: 'calc(100vh - 100px)' }}
+      transition={{ duration: 0.35 }}
+      style={{ display: 'flex', flexDirection: 'column', height: 'calc(100dvh - 150px)' }}
     >
-      {/* ── Header ── */}
       <div
         style={{
           paddingBottom: '1rem',
@@ -90,86 +91,42 @@ export default function CopilotPage() {
           gap: '0.5rem',
         }}
       >
-        <div style={{ display: 'flex', alignItems: 'center', gap: '0.65rem' }}>
-          <div
-            style={{
-              width: '40px',
-              height: '40px',
-              borderRadius: '12px',
-              background: 'linear-gradient(135deg, #06b6d4, #3b82f6)',
-              display: 'flex',
-              alignItems: 'center',
-              justifyContent: 'center',
-              fontSize: '1.2rem',
-              boxShadow: '0 0 15px rgba(6, 182, 212, 0.4)',
-            }}
-          >
-            💬
-          </div>
-          <div>
-            <h1 style={{ fontSize: '1.4rem', fontWeight: '800', color: '#f8fafc', margin: 0 }}>
-              IDEAOS Copilot Studio
-            </h1>
-            <span style={{ fontSize: '0.8rem', color: '#06b6d4' }}>
-              Gemini 3.6 Flash Active • Grounded in 66,368 Startups Dataset
-            </span>
-          </div>
+        <div>
+          <h1 style={{ fontSize: '1.5rem', fontWeight: 800, color: '#f8fafc', margin: 0 }}>
+            Idea_OS Copilot Studio
+          </h1>
+          <span style={{ fontSize: '0.8rem', color: '#06b6d4' }}>
+            Gemini 3.6 Flash · Grounded in active idea scores &amp; 66,368-startup benchmarks
+          </span>
         </div>
 
-        <div
-          style={{
-            padding: '0.4rem 0.85rem',
-            background: 'rgba(15, 23, 42, 0.8)',
-            borderRadius: '9999px',
-            border: '1px solid rgba(59, 130, 246, 0.3)',
-            fontSize: '0.8rem',
-            color: '#cbd5e1',
-          }}
-        >
-          Active Concept: <strong style={{ color: '#38bdf8' }}>{idea.title || 'Startup Idea'}</strong>
+        <div className="rel-pill rel-pill-sector">
+          Active: {idea.title || 'Startup Concept'}
         </div>
       </div>
 
-      {/* ── Quick Prompt Starters ── */}
-      <div
-        style={{
-          display: 'flex',
-          gap: '0.5rem',
-          overflowX: 'auto',
-          paddingBottom: '0.75rem',
-          marginBottom: '0.5rem',
-        }}
-      >
-        {promptStarters.map((ps, idx) => (
+      {/* Quick Prompt Starters */}
+      <div style={{ display: 'flex', gap: '0.5rem', flexWrap: 'wrap', marginBottom: '0.85rem' }}>
+        {promptStarters.map((ps) => (
           <button
-            key={idx}
+            key={ps}
+            type="button"
             onClick={() => handleSend(ps)}
-            style={{
-              padding: '0.4rem 0.85rem',
-              borderRadius: '9999px',
-              background: 'rgba(15, 23, 42, 0.7)',
-              border: '1px solid rgba(6, 182, 212, 0.3)',
-              color: '#cbd5e1',
-              fontSize: '0.78rem',
-              cursor: 'pointer',
-              whiteSpace: 'nowrap',
-              transition: 'all 0.15s ease',
-            }}
-            onMouseEnter={(e) => (e.target.style.background = 'rgba(6, 182, 212, 0.18)')}
-            onMouseLeave={(e) => (e.target.style.background = 'rgba(15, 23, 42, 0.7)')}
+            className="keyword-pill"
+            style={{ cursor: 'pointer', fontSize: '0.78rem' }}
           >
             {ps}
           </button>
         ))}
       </div>
 
-      {/* ── Chat Messages Scroll View ── */}
+      {/* Chat Messages */}
       <div
         style={{
           flex: 1,
           overflowY: 'auto',
           padding: '1.25rem',
-          background: 'rgba(11, 19, 41, 0.7)',
+          background: 'rgba(11, 19, 41, 0.72)',
           border: '1px solid rgba(255, 255, 255, 0.08)',
           borderRadius: '16px',
           display: 'flex',
@@ -183,15 +140,14 @@ export default function CopilotPage() {
             key={idx}
             style={{
               alignSelf: m.sender === 'user' ? 'flex-end' : 'flex-start',
-              maxWidth: '80%',
-              padding: '0.9rem 1.25rem',
+              maxWidth: '82%',
+              padding: '0.9rem 1.2rem',
               borderRadius: m.sender === 'user' ? '18px 18px 4px 18px' : '18px 18px 18px 4px',
               background: m.sender === 'user' ? 'linear-gradient(135deg, #3b82f6, #2563eb)' : 'rgba(30, 41, 59, 0.95)',
               color: '#f8fafc',
               fontSize: '0.92rem',
-              lineHeight: '1.6',
+              lineHeight: 1.6,
               border: m.sender === 'copilot' ? '1px solid rgba(6, 182, 212, 0.25)' : 'none',
-              boxShadow: '0 4px 15px rgba(0, 0, 0, 0.25)',
               whiteSpace: 'pre-line',
             }}
           >
@@ -201,56 +157,59 @@ export default function CopilotPage() {
 
         {loading && (
           <div
+            role="status"
             style={{
               alignSelf: 'flex-start',
-              padding: '0.75rem 1.25rem',
+              padding: '0.75rem 1.2rem',
               borderRadius: '16px',
               background: 'rgba(30, 41, 59, 0.95)',
               color: '#06b6d4',
-              fontSize: '0.88rem',
-              display: 'flex',
-              alignItems: 'center',
-              gap: '0.6rem',
+              fontSize: '0.86rem',
               border: '1px solid rgba(6, 182, 212, 0.25)',
             }}
           >
-            <span>⚡ Gemini Copilot is reasoning and analyzing data...</span>
+            Gemini 3.6 Flash is analyzing your query...
           </div>
         )}
         <div ref={messagesEndRef} />
       </div>
 
-      {/* ── Input Box ── */}
-      <div style={{ display: 'flex', gap: '0.75rem' }}>
+      {/* Input Box */}
+      <form
+        onSubmit={(e) => {
+          e.preventDefault();
+          handleSend();
+        }}
+        style={{ display: 'flex', gap: '0.75rem' }}
+      >
+        <label htmlFor="copilot-studio-input" className="visually-hidden">
+          Ask Idea_OS Copilot a question
+        </label>
         <input
+          id="copilot-studio-input"
           type="text"
+          className="input"
           placeholder="Ask a strategic venture question about this idea..."
           value={inputValue}
           onChange={(e) => setInputValue(e.target.value)}
           onKeyDown={(e) => {
-            if (e.key === 'Enter') handleSend();
+            if (e.key === 'Enter' && !e.nativeEvent.isComposing) {
+              e.preventDefault();
+              handleSend();
+            }
           }}
           disabled={loading}
-          style={{
-            flex: 1,
-            padding: '0.85rem 1.2rem',
-            borderRadius: '12px',
-            border: '1px solid rgba(255, 255, 255, 0.12)',
-            background: 'rgba(15, 23, 42, 0.95)',
-            color: '#f8fafc',
-            fontSize: '0.95rem',
-            outline: 'none',
-          }}
+          style={{ flex: 1, minHeight: '48px' }}
         />
         <button
-          onClick={() => handleSend()}
+          type="submit"
           disabled={loading || !inputValue.trim()}
           className="btn btn-primary"
-          style={{ padding: '0.85rem 1.75rem', fontSize: '0.95rem', fontWeight: '700' }}
+          style={{ padding: '0.85rem 1.6rem', minHeight: '48px' }}
         >
           Send
         </button>
-      </div>
+      </form>
     </motion.div>
   );
 }
